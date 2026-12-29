@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-edition="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'mobile') {
+        try { sessionStorage.setItem('aston_view_override', 'mobile'); } catch (_) {}
+        return;
+      }
+      if (params.get('view') === 'desktop') {
+        try { sessionStorage.setItem('aston_view_override', 'desktop'); } catch (_) {}
+        window.location.replace('./index.html' + window.location.search + window.location.hash);
+        return;
+      }
+      var override = '';
+      try { override = sessionStorage.getItem('aston_view_override') || ''; } catch (_) {}
+      if (override === 'mobile') return;
+      var isMobileUA = /Android|iPhone|iPod|Mobile|MicroMessenger|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      if (!isMobileUA && override === 'desktop') {
+        window.location.replace('./index.html' + window.location.search + window.location.hash);
+        return;
+      }
+      if (!isMobileUA && window.innerWidth > 960) {
+        window.location.replace('./index.html' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
+  <title>ASTON — 个人作品与文章档案</title>
+  <meta name="description" content="Aston 移动端立轴版画长卷：木刻生命之树、多雷与丢勒版画、蚀刻铜版名牌与独立长文、札记、随笔和演讲阅读页。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%239c1424'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23f0e7d4' stroke-width='2.4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='32' fill='%23f0e7d4'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="./assets/mobile/aston-avatar.webp" type="image/webp" fetchpriority="high" />
+  <link rel="preload" as="image" href="./assets/mobile/woodcut-tree-of-life.webp" type="image/webp" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" /></noscript>
+  <link rel="stylesheet" href="./mobile.css?v=1.0.1" />
+</head>
+<body>
+  <!-- Fixed Top-Left Persistent Coin Compass (reveals after Prologus) -->
+  <div class="m-hud-compass" id="m-hud-compass" data-visible="false">
+    <button
+      type="button"
+      class="coin-btn coin-btn--sm"
+      id="m-hud-coin"
+      aria-pressed="false"
+      aria-label="点击头像硬币切换昼夜印版"
+    >
+      <span class="coin-3d">
+        <span class="coin-face coin-face--front">
+          <picture>
+            <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+            <img src="./assets/aston-avatar.jpg" alt="" width="38" height="38" decoding="async" />
+          </picture>
+        </span>
+        <span class="coin-face coin-face--back">
+          <picture>
+            <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+            <img src="./assets/aston-avatar.jpg" alt="" width="38" height="38" decoding="async" />
+          </picture>
+        </span>
+      </span>
+    </button>
+    <button type="button" class="m-hud-brand" id="m-hud-home-btn" aria-label="返回卷首 ASTON">ASTON</button>
+  </div>
+
+  <!-- Fixed Top-Right Vermilion Chop Language Seal -->
+  <button id="lang-seal" class="lang-seal" type="button" aria-pressed="false" aria-label="切换为全英文页面">
+    <span class="lang-seal__stamp" aria-hidden="true">
+      <span class="lang-seal__face lang-seal__face--zh">中</span>
+      <span class="lang-seal__face lang-seal__face--en">EN</span>
+    </span>
+  </button>
+
+  <!-- Main Portrait Vertical Woodcut Scroll -->
+  <main class="m-scroll" id="m-scroll">
+    <!-- =================================================================
+         SECTION 0 · PROLOGUS FRONTISPIECE
+         ================================================================= -->
+    <section class="m-hero" id="top" data-chapter="0" aria-label="ASTON Frontispiece">
+      <div class="m-hero__backdrop" aria-hidden="true">
+        <img
+          class="m-plate-bg m-plate-bg--cathedral"
+          src="./assets/mobile/cathedral-ghost.webp"
+          alt=""
+          loading="eager"
+          decoding="async"
+        />
+        <img
+          class="m-plate-bg m-plate-bg--fiatlux"
+          src="./assets/mobile/dore-creation-of-light.webp"
+          alt=""
+          loading="eager"
+          decoding="async"
+        />
+      </div>
+
+      <div class="m-hero__core">
+        <div class="m-hero__emblem">
+          <!-- Crisp Inline SVG Kircher Rose-Window Sacred Geometry Wheel -->
+          <svg class="m-rose-wheel" viewBox="0 0 240 240" aria-hidden="true">
+            <circle cx="120" cy="120" r="112" fill="none" stroke="currentColor" stroke-width="0.9" />
+            <circle cx="120" cy="120" r="102" fill="none" stroke="currentColor" stroke-width="0.6" stroke-dasharray="3 5" />
+            <circle cx="120" cy="120" r="78" fill="none" stroke="currentColor" stroke-width="0.8" />
+            <circle cx="120" cy="120" r="46" fill="none" stroke="currentColor" stroke-width="0.7" />
+            <polygon points="120,18 208,171 32,171" fill="none" stroke="currentColor" stroke-width="0.65" />
+            <polygon points="120,222 32,69 208,69" fill="none" stroke="currentColor" stroke-width="0.65" />
+            <line x1="120" y1="6" x2="120" y2="234" stroke="currentColor" stroke-width="0.55" />
+            <line x1="6" y1="120" x2="234" y2="120" stroke="currentColor" stroke-width="0.55" />
+          </svg>
+
+          <!-- Woodcut Tree of Life -->
+          <img
+            class="m-tree"
+            src="./assets/mobile/woodcut-tree-of-life.webp"
+            alt=""
+            width="760"
+            height="424"
+            loading="eager"
+            decoding="async"
+          />
+
+          <!-- Concentric Solar & Lunar Woodcut Halos -->
+          <img
+            class="m-halo m-halo--sun"
+            src="./assets/mobile/woodcut-sunburst.webp"
+            alt=""
+            width="520"
+            height="520"
+            loading="eager"
+            decoding="async"
+          />
+          <img
+            class="m-halo m-halo--moon"
+            src="./assets/mobile/woodcut-moonburst.webp"
+            alt=""
+            width="520"
+            height="520"
+            loading="lazy"
+            decoding="async"
+          />
+
+          <!-- 3D Portrait Medallion Coin (Highest Fetch Priority) -->
+          <button
+            type="button"
+            class="coin-btn coin-btn--hero"
+            id="m-hero-coin"
+            aria-pressed="false"
+            aria-label="点击头像硬币切换昼夜印版"
+          >
+            <span class="coin-3d">
+              <span class="coin-face coin-face--front">
+                <picture>
+                  <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+                  <img
+                    src="./assets/aston-avatar.jpg"
+                    alt="ASTON"
+                    width="320"
+                    height="320"
+                    fetchpriority="high"
+                    decoding="async"
+                  />
+                </picture>
+              </span>
+              <span class="coin-face coin-face--back">
+                <picture>
+                  <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+                  <img
+                    src="./assets/aston-avatar.jpg"
+                    alt="ASTON"
+                    width="320"
+                    height="320"
+                    decoding="async"
+                  />
+                </picture>
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <h1 class="m-name">ASTON</h1>
+
+        <div class="copper-plaque" id="hero-copper-plaque" hidden></div>
+
+        <nav class="m-quick-nav" aria-label="Primary Sections">
+          <a href="#projects" class="m-quick-link" data-jump="projects">
+            <span class="m-quick-link__roman">I</span><span class="m-quick-link__word">Opera</span>
+          </a>
+          <a href="#blog" class="m-quick-link" data-jump="blog">
+            <span class="m-quick-link__roman">II</span><span class="m-quick-link__word">Blog</span>
+          </a>
+          <a href="#notes" class="m-quick-link" data-jump="notes">
+            <span class="m-quick-link__roman">III</span><span class="m-quick-link__word">Notes</span>
+          </a>
+          <a href="#thoughts" class="m-quick-link" data-jump="thoughts">
+            <span class="m-quick-link__roman">IV</span><span class="m-quick-link__word">Thoughts</span>
+          </a>
+          <a href="#talks" class="m-quick-link" data-jump="talks">
+            <span class="m-quick-link__roman">V</span><span class="m-quick-link__word">Talks</span>
+          </a>
+        </nav>
+
+        <a href="#projects" class="m-scroll-cue" data-jump="projects">
+          <span id="m-scroll-cue-label">展卷下行</span>
+          <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+            <path d="M9 3v11M4.5 9.5L9 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+          </svg>
+        </a>
+
+        <p class="m-verse" id="liturgy-prologus"></p>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         CHAPTER I · OPERA (GitHub Works)
+         ================================================================= -->
+    <section class="m-chapter" id="projects" data-chapter="1" aria-labelledby="heading-opera">
+      <div class="m-chapter__plate" data-parallax="true" aria-hidden="true">
+        <img
+          class="m-chapter__img"
+          src="./assets/mobile/paradise-lost-01.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="m-chapter__ghost"
+          src="./assets/mobile/durer-michael-dragon.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="m-chapter__body">
+        <header class="m-chapter__head">
+          <h2 class="m-chapter__title" id="heading-opera">
+            <span class="m-chapter__roman">I</span>
+            <span class="m-chapter__word">Opera</span>
+          </h2>
+          <span class="m-chapter__whisper">GITHUB ↗</span>
+        </header>
+        <p class="m-liturgy" id="liturgy-opera"></p>
+        <div class="m-list m-list--opera" id="projects-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         CHAPTER II · BLOG (Bilingual Long-Form Essays)
+         ================================================================= -->
+    <section class="m-chapter" id="blog" data-chapter="2" aria-labelledby="heading-blog">
+      <div class="m-chapter__plate" data-parallax="true" aria-hidden="true">
+        <img
+          class="m-chapter__img"
+          src="./assets/mobile/paradise-lost-02.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="m-chapter__ghost"
+          src="./assets/mobile/dore-jacobs-ladder.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="m-chapter__body">
+        <header class="m-chapter__head">
+          <h2 class="m-chapter__title" id="heading-blog">
+            <span class="m-chapter__roman">II</span>
+            <span class="m-chapter__word">Blog</span>
+          </h2>
+          <div class="m-filters" id="blog-filters" role="tablist" aria-label="Blog Categories"></div>
+        </header>
+        <p class="m-liturgy" id="liturgy-blog"></p>
+        <div class="m-list" id="blog-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         CHAPTER III · NOTES (Cards, Research & Interviews + Composer)
+         ================================================================= -->
+    <section class="m-chapter" id="notes" data-chapter="3" aria-labelledby="heading-notes">
+      <div class="m-chapter__plate" data-parallax="true" aria-hidden="true">
+        <img
+          class="m-chapter__img m-chapter__img--dark-art"
+          src="./assets/mobile/wing-celestial.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="m-chapter__ghost"
+          src="./assets/mobile/durer-seven-candlesticks.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="m-chapter__body">
+        <header class="m-chapter__head">
+          <h2 class="m-chapter__title" id="heading-notes">
+            <span class="m-chapter__roman">III</span>
+            <span class="m-chapter__word">Notes</span>
+          </h2>
+          <div class="m-tools">
+            <div class="m-filters" id="notes-filters" role="tablist" aria-label="Note Categories"></div>
+            <a class="m-quill" href="./post.html?type=note&amp;compose=1" id="notes-compose-link"></a>
+          </div>
+        </header>
+        <p class="m-liturgy" id="liturgy-notes"></p>
+        <div class="m-list" id="notes-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         CHAPTER IV · THOUGHTS (Chinese-Only Soliloquies)
+         ================================================================= -->
+    <section class="m-chapter" id="thoughts" data-chapter="4" aria-labelledby="heading-thoughts">
+      <div class="m-chapter__plate" data-parallax="true" aria-hidden="true">
+        <img
+          class="m-chapter__img m-chapter__img--dark-art"
+          src="./assets/mobile/plate-revelation.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="m-chapter__ghost"
+          src="./assets/mobile/dore-creation-of-light.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="m-chapter__body">
+        <header class="m-chapter__head">
+          <h2 class="m-chapter__title" id="heading-thoughts">
+            <span class="m-chapter__roman">IV</span>
+            <span class="m-chapter__word">Thoughts</span>
+          </h2>
+          <div class="m-tools">
+            <div class="m-filters" id="thoughts-filters" role="tablist" aria-label="Thought Categories"></div>
+            <span class="m-cn-note" id="thoughts-badge"></span>
+          </div>
+        </header>
+        <p class="m-liturgy" id="liturgy-thoughts"></p>
+        <div class="m-list" id="thoughts-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         CHAPTER V · TALKS (16:9 Slide Decks on post.html)
+         ================================================================= -->
+    <section class="m-chapter m-chapter--last" id="talks" data-chapter="5" aria-labelledby="heading-talks">
+      <div class="m-chapter__plate" data-parallax="true" aria-hidden="true">
+        <img
+          class="m-chapter__img"
+          src="./assets/mobile/dore-rosa-celeste.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+        <img
+          class="m-chapter__ghost"
+          src="./assets/mobile/hero-empyrean.webp"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <div class="m-chapter__body">
+        <header class="m-chapter__head">
+          <h2 class="m-chapter__title" id="heading-talks">
+            <span class="m-chapter__roman">V</span>
+            <span class="m-chapter__word">Talks</span>
+          </h2>
+        </header>
+        <p class="m-liturgy" id="liturgy-talks"></p>
+        <div class="m-list" id="talks-list"></div>
+
+        <footer class="m-colophon">
+          <span class="m-colophon__mark">Α · Ω · ASTON · MMXXVI</span>
+          <a href="#top" class="m-rewind" data-jump="top">
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+              <path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            <span id="m-rewind-label">回到卷首</span>
+          </a>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Fixed Bottom Manuscript Chapter Dock -->
+  <nav class="m-dock" id="m-dock" aria-label="Chapter Navigation">
+    <div class="m-dock__line" aria-hidden="true">
+      <span class="m-dock__bead" id="m-dock-bead"></span>
+    </div>
+    <a href="#top" class="m-dock__stop is-active" data-chapter-stop="0" data-jump="top">
+      <span class="m-dock__num">0</span>
+      <span class="m-dock__label">Aston</span>
+    </a>
+    <a href="#projects" class="m-dock__stop" data-chapter-stop="1" data-jump="projects">
+      <span class="m-dock__num">I</span>
+      <span class="m-dock__label">Opera</span>
+    </a>
+    <a href="#blog" class="m-dock__stop" data-chapter-stop="2" data-jump="blog">
+      <span class="m-dock__num">II</span>
+      <span class="m-dock__label">Blog</span>
+    </a>
+    <a href="#notes" class="m-dock__stop" data-chapter-stop="3" data-jump="notes">
+      <span class="m-dock__num">III</span>
+      <span class="m-dock__label">Notes</span>
+    </a>
+    <a href="#thoughts" class="m-dock__stop" data-chapter-stop="4" data-jump="thoughts">
+      <span class="m-dock__num">IV</span>
+      <span class="m-dock__label">Thoughts</span>
+    </a>
+    <a href="#talks" class="m-dock__stop" data-chapter-stop="5" data-jump="talks">
+      <span class="m-dock__num">V</span>
+      <span class="m-dock__label">Talks</span>
+    </a>
+  </nav>
+
+  <div class="press-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./content.js?v=1.2.0"></script>
+  <script src="./mobile.js?v=1.0.0"></script>
+</body>
+</html>

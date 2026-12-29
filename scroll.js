@@ -941,7 +941,7 @@ async function initThreeScrollEngine() {
     THREE = await import('three');
   } catch (_primaryErr) {
     try {
-      THREE = await import('https://unpkg.com/three@0.169.0/build/three.module.js');
+      THREE = await import('./assets/vendor/three.module.min.js');
     } catch (fallbackErr) {
       dom.html.classList.add('is-css-3d-fallback');
       state.mode = 'css-fallback';

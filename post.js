@@ -168,6 +168,19 @@ function getAllNotes() {
   return [...state.customNotes, ...CONTENT.notes];
 }
 
+function isMobileReader() {
+  const override = (() => {
+    try { return window.sessionStorage.getItem('aston_view_override') || ''; } catch (_) { return ''; }
+  })();
+  if (override === 'mobile') return true;
+  if (override === 'desktop') return false;
+  const uaMobile = /Android|iPhone|iPod|Mobile|MicroMessenger|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  return window.innerWidth <= 760 || (uaMobile && window.innerWidth <= 960);
+}
+
+const MOBILE_MODE = isMobileReader();
+const HOME_PAGE = MOBILE_MODE ? './m.html' : './index.html';
+
 function getSectionConfig() {
   switch (state.type) {
     case 'blog':
@@ -203,8 +216,15 @@ function applyChrome() {
 
   const backLink = document.getElementById('reader-back-link');
   if (backLink) {
-    backLink.href = `./index.html${cfg.anchor}`;
+    backLink.href = `${HOME_PAGE}${cfg.anchor}`;
     backLink.innerHTML = `${ARROW_LEFT_SVG}<span>${escapeHtml(t(cfg.backKey))}</span>`;
+  }
+
+  /* Update brand & footer links on mobile so they return cleanly to m.html */
+  if (MOBILE_MODE) {
+    document.querySelectorAll('a[href="./index.html"], a[href^="./index.html#"]').forEach((el) => {
+      el.setAttribute('href', el.getAttribute('href').replace('./index.html', './m.html'));
+    });
   }
 
   const coinBtn = document.getElementById('reader-avatar-toggle');
@@ -935,7 +955,7 @@ async function initReaderWebGL() {
     THREE = await import('three');
   } catch (_e) {
     try {
-      THREE = await import('https://unpkg.com/three@0.169.0/build/three.module.js');
+      THREE = await import('./assets/vendor/three.module.min.js');
     } catch (err) {
       document.documentElement.classList.add('is-css-3d-fallback');
       state.mode = 'css-fallback';
@@ -1138,6 +1158,21 @@ async function initReaderWebGL() {
 /* --------------------------------------------------------------------------
    COIN-FLIP EDITION TOGGLE & GLOBAL EVENTS
    -------------------------------------------------------------------------- */
+function initReaderMobileBackdrop() {
+  document.documentElement.classList.add('is-mobile-reader');
+  state.mode = 'mobile-webp';
+  const host = document.getElementById('reader-mobile-plates');
+  if (!host) return;
+  const plateMap = {
+    blog: './assets/mobile/paradise-lost-02.webp',
+    note: './assets/mobile/wing-celestial.webp',
+    thought: './assets/mobile/plate-revelation.webp',
+    talk: './assets/mobile/dore-rosa-celeste.webp',
+  };
+  const src = plateMap[state.type] || './assets/mobile/dore-creation-of-light.webp';
+  host.innerHTML = `<img class="reader-mobile-plate" src="${src}" alt="" loading="eager" decoding="async" />`;
+}
+
 function handleCoinToggle(btn) {
   const next = state.edition === 'day' ? 'nocturne' : 'day';
   state.edition = next;
@@ -1149,10 +1184,25 @@ function handleCoinToggle(btn) {
     const r = btn.getBoundingClientRect();
     ox = (r.left + r.width * 0.5) / Math.max(window.innerWidth, 1);
     oy = (r.top + r.height * 0.5) / Math.max(window.innerHeight, 1);
+    document.documentElement.style.setProperty('--ripple-x', `${Math.round(r.left + r.width * 0.5)}px`);
+    document.documentElement.style.setProperty('--ripple-y', `${Math.round(r.top + r.height * 0.5)}px`);
     btn.classList.remove('is-flipping');
     void btn.offsetWidth;
     btn.classList.add('is-flipping');
     window.setTimeout(() => btn.classList.remove('is-flipping'), 720);
+  }
+
+  if (MOBILE_MODE) {
+    const apply = () => applyChrome();
+    if (typeof document.startViewTransition === 'function') {
+      document.startViewTransition(apply);
+    } else {
+      apply();
+    }
+    if (saved) {
+      showToast(next === 'nocturne' ? t('toastEditionNight') : t('toastEditionDay'));
+    }
+    return;
   }
 
   window.setTimeout(() => {
@@ -1212,7 +1262,7 @@ function bindEvents() {
         state.customNotes = state.customNotes.filter((n) => n.id !== id);
         persistCustomNotes(state.customNotes);
         showToast(t('toastNoteDeleted'));
-        window.location.href = './index.html#notes';
+        window.location.href = `${HOME_PAGE}#notes`;
         break;
       }
       case 'step-slide': {
@@ -1292,4 +1342,8 @@ function bindEvents() {
 
 render();
 bindEvents();
-initReaderWebGL();
+if (MOBILE_MODE) {
+  initReaderMobileBackdrop();
+} else {
+  initReaderWebGL();
+}

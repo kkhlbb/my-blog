@@ -3,17 +3,40 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <script>
+    (function () {
+      var params = new URLSearchParams(window.location.search);
+      if (params.get('view') === 'desktop') {
+        try { sessionStorage.setItem('aston_view_override', 'desktop'); } catch (_) {}
+        return;
+      }
+      if (params.get('view') === 'mobile') {
+        try { sessionStorage.setItem('aston_view_override', 'mobile'); } catch (_) {}
+        window.location.replace('./m.html' + window.location.search + window.location.hash);
+        return;
+      }
+      var override = '';
+      try { override = sessionStorage.getItem('aston_view_override') || ''; } catch (_) {}
+      if (override === 'desktop') return;
+      var isMobileUA = /Android|iPhone|iPod|Mobile|MicroMessenger|IEMobile|Opera Mini/i.test(navigator.userAgent);
+      if (override === 'mobile' || window.innerWidth <= 760 || (isMobileUA && window.innerWidth <= 960)) {
+        window.location.replace('./m.html' + window.location.search + window.location.hash);
+      }
+    })();
+  </script>
   <title>ASTON — 神话长卷与个人作品档案</title>
   <meta name="description" content="Aston 的个人主页：木刻生命之树、多雷《失乐园》立体穿云长卷与蚀刻铜版名牌，连接 GitHub 作品与独立长文、札记、随笔和演讲阅读页。" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%239c1424'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23f0e7d4' stroke-width='2.4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='32' fill='%23f0e7d4'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
+  <link rel="preload" as="image" href="./assets/mobile/aston-avatar.webp" type="image/webp" fetchpriority="high" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./scroll.css?v=1.1.1" />
+  <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" />
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" /></noscript>
+  <link rel="stylesheet" href="./scroll.css?v=1.2.1" />
   <script type="importmap">
     {
       "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+        "three": "./assets/vendor/three.module.min.js"
       }
     }
   </script>
@@ -36,10 +59,16 @@
     >
       <span class="coin-3d">
         <span class="coin-face coin-face--front">
-          <img src="./assets/aston-avatar.jpg" alt="" />
+          <picture>
+            <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+            <img src="./assets/aston-avatar.jpg" alt="" decoding="async" />
+          </picture>
         </span>
         <span class="coin-face coin-face--back">
-          <img src="./assets/aston-avatar.jpg" alt="" />
+          <picture>
+            <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+            <img src="./assets/aston-avatar.jpg" alt="" decoding="async" />
+          </picture>
         </span>
       </span>
     </button>
@@ -115,10 +144,16 @@
           >
             <span class="coin-3d">
               <span class="coin-face coin-face--front">
-                <img src="./assets/aston-avatar.jpg" alt="ASTON" />
+                <picture>
+                  <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+                  <img src="./assets/aston-avatar.jpg" alt="ASTON" fetchpriority="high" decoding="async" />
+                </picture>
               </span>
               <span class="coin-face coin-face--back">
-                <img src="./assets/aston-avatar.jpg" alt="" />
+                <picture>
+                  <source srcset="./assets/mobile/aston-avatar.webp" type="image/webp" />
+                  <img src="./assets/aston-avatar.jpg" alt="" decoding="async" />
+                </picture>
               </span>
             </span>
           </button>
@@ -307,7 +342,7 @@
 
   <div class="press-toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="./content.js?v=1.1.0"></script>
-  <script type="module" src="./scroll.js?v=1.1.0"></script>
+  <script src="./content.js?v=1.2.0"></script>
+  <script type="module" src="./scroll.js?v=1.2.0"></script>
 </body>
 </html>

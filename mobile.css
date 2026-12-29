@@ -1,0 +1,1049 @@
+/* ==========================================================================
+   ASTON — Dedicated Mobile Portrait Sacred Scroll (m.html)
+   Zero WebGL/Three.js overhead. Native 120fps touch scroll + WebP chiaroscuro
+   engraving plates feathered with mask-image (zero box borders, zero glows).
+   ========================================================================== */
+
+:root {
+  --font-display: 'Bodoni Moda', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
+  --font-calligraphy: 'IM Fell English', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  --font-serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'IM Fell English', Georgia, serif;
+  --font-mono: 'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Day Vellum Palette */
+  --paper: #e9dec6;
+  --ink: #16110b;
+  --ink-2: #3a2e22;
+  --ink-3: #574736;
+  --crimson: #9c1424;
+  --hairline: rgba(22, 17, 11, 0.22);
+  --hairline-strong: rgba(22, 17, 11, 0.5);
+  --mist-core: rgba(233, 222, 198, 0.9);
+  --dock-bg: rgba(233, 222, 198, 0.92);
+
+  /* Radial ripple origin for View-Transitions Day/Nocturne switch */
+  --ripple-x: 50vw;
+  --ripple-y: 35vh;
+  --depth-pct: 0%;
+}
+
+html[data-edition="nocturne"] {
+  --paper: #0c0a10;
+  --ink: #f2e8d5;
+  --ink-2: #d2c6b0;
+  --ink-3: #a79b86;
+  --crimson: #f06a78;
+  --hairline: rgba(242, 232, 213, 0.2);
+  --hairline-strong: rgba(242, 232, 213, 0.48);
+  --mist-core: rgba(12, 10, 16, 0.88);
+  --dock-bg: rgba(12, 10, 16, 0.92);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+  transition: background-color 0.45s ease, color 0.45s ease;
+}
+
+body {
+  margin: 0;
+  background-color: var(--paper);
+  color: var(--ink);
+  overflow-x: hidden;
+  padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+
+::selection {
+  background: #9c1424;
+  color: #fff8ed;
+}
+
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 4px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Water-drop radial clip transition via View Transitions API */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: m-ink-ripple 0.72s var(--ease-out-expo) both;
+}
+
+@keyframes m-ink-ripple {
+  from {
+    clip-path: circle(0px at var(--ripple-x) var(--ripple-y));
+  }
+  to {
+    clip-path: circle(150vmax at var(--ripple-x) var(--ripple-y));
+  }
+}
+
+/* ==========================================================================
+   3D CAST-BRONZE PORTRAIT MEDALLION COIN
+   ========================================================================== */
+.coin-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  perspective: 720px;
+  transition: transform 0.3s var(--ease-out-expo);
+}
+
+.coin-btn--hero {
+  position: relative;
+  z-index: 4;
+  width: clamp(104px, 28vw, 128px);
+  height: clamp(104px, 28vw, 128px);
+}
+
+.coin-btn--sm {
+  width: 38px;
+  height: 38px;
+}
+
+.coin-3d {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  transition: transform 0.6s var(--ease-out-expo);
+  box-shadow:
+    0 10px 24px rgba(14, 10, 6, 0.34),
+    0 0 0 2.5px #9c1424,
+    0 0 0 5px rgba(233, 222, 198, 0.85);
+}
+
+html[data-edition="nocturne"] .coin-3d {
+  transform: rotateY(180deg);
+  box-shadow:
+    0 10px 26px rgba(0, 0, 0, 0.62),
+    0 0 0 2.5px #f06a78,
+    0 0 0 5px rgba(242, 232, 213, 0.32);
+}
+
+.coin-btn.is-flipping .coin-3d {
+  animation: m-coin-spin 0.6s var(--ease-out-expo);
+}
+
+@keyframes m-coin-spin {
+  0% { transform: rotateY(0deg) scale(1); }
+  45% { transform: rotateY(190deg) scale(1.08); }
+  100% { transform: rotateY(360deg) scale(1); }
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  border: 2px solid #c98653;
+  background: #14100d;
+}
+
+.coin-face picture,
+.coin-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coin-face--front img {
+  filter: contrast(1.08) sepia(0.12);
+}
+
+.coin-face--back {
+  transform: rotateY(180deg);
+  border-color: #d9c8ae;
+}
+
+.coin-face--back img {
+  filter: grayscale(1) contrast(1.22) brightness(0.9);
+}
+
+/* ==========================================================================
+   FIXED MOBILE HUD: TOP-LEFT COMPASS & TOP-RIGHT VERMILION CHOP
+   ========================================================================== */
+.m-hud-compass {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition: opacity 0.38s var(--ease-out-expo), transform 0.38s var(--ease-out-expo);
+}
+
+.m-hud-compass[data-visible="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.m-hud-brand {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-shadow: 1.5px 1px 0 #9c1424;
+}
+
+.lang-seal {
+  position: fixed;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lang-seal__stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  background: #9c1424;
+  color: #f6ecda;
+  border: 2px solid #f6ecda;
+  box-shadow:
+    0 0 0 2px #9c1424,
+    0 6px 16px rgba(15, 10, 8, 0.32);
+}
+
+.lang-seal__face {
+  position: absolute;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  line-height: 1;
+  transition: opacity 0.22s ease, transform 0.26s var(--ease-out-expo);
+}
+
+.lang-seal__face--zh {
+  font-size: 1.2rem;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lang-seal__face--en {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+html[lang="en"] .lang-seal__face--zh {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+html[lang="en"] .lang-seal__face--en {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* ==========================================================================
+   SECTION 0 · PROLOGUS PORTRAIT FRONTISPIECE
+   ========================================================================== */
+.m-hero {
+  position: relative;
+  min-height: 92vh;
+  min-height: 92dvh;
+  padding: calc(48px + env(safe-area-inset-top, 0px)) 18px 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.m-hero__backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.m-plate-bg {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 118%;
+  max-width: 620px;
+  height: auto;
+  object-fit: cover;
+  filter: sepia(0.28) contrast(1.12) brightness(0.96);
+  mix-blend-mode: multiply;
+  -webkit-mask-image: radial-gradient(closest-side at 50% 48%, #000 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 48%, #000 0%, rgba(0, 0, 0, 0.72) 55%, transparent 100%);
+}
+
+.m-plate-bg--cathedral {
+  top: -4%;
+  opacity: 0.22;
+}
+
+.m-plate-bg--fiatlux {
+  top: 6%;
+  opacity: 0.34;
+}
+
+html[data-edition="nocturne"] .m-plate-bg {
+  filter: invert(1) sepia(0.2) contrast(1.15) brightness(0.88);
+  mix-blend-mode: screen;
+}
+
+html[data-edition="nocturne"] .m-plate-bg--cathedral {
+  opacity: 0.16;
+}
+
+html[data-edition="nocturne"] .m-plate-bg--fiatlux {
+  opacity: 0.28;
+}
+
+.m-hero__core {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.m-hero__emblem {
+  position: relative;
+  width: min(352px, 94vw);
+  height: min(296px, 78vw);
+  display: grid;
+  place-items: center;
+  margin-bottom: -14px;
+}
+
+.m-rose-wheel {
+  position: absolute;
+  width: 266px;
+  height: 266px;
+  color: var(--crimson);
+  opacity: 0.3;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.m-tree {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 122%;
+  max-width: none;
+  height: auto;
+  transform: translate(-50%, -44%);
+  filter: brightness(0.12) contrast(1.25);
+  opacity: 0.94;
+  pointer-events: none;
+  z-index: 2;
+  transition: filter 0.45s ease;
+}
+
+html[data-edition="nocturne"] .m-tree {
+  filter: brightness(1.06) sepia(0.14);
+  opacity: 0.9;
+}
+
+.m-halo {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 212px;
+  height: 212px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.m-halo--sun {
+  display: block;
+  filter: brightness(0.14) contrast(1.2);
+  opacity: 0.86;
+}
+
+.m-halo--moon {
+  display: none;
+  filter: brightness(1.1) sepia(0.16);
+  opacity: 0.9;
+}
+
+html[data-edition="nocturne"] .m-halo--sun {
+  display: none;
+}
+
+html[data-edition="nocturne"] .m-halo--moon {
+  display: block;
+}
+
+.m-name {
+  position: relative;
+  z-index: 5;
+  margin: 0;
+  padding: 2px 16px;
+  isolation: isolate;
+  font-family: var(--font-display);
+  font-size: clamp(2.85rem, 13vw, 4.1rem);
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-shadow: 2.5px 2px 0 #9c1424;
+}
+
+html[data-edition="nocturne"] .m-name {
+  text-shadow: 2.5px 2px 0 #c51f33;
+}
+
+.m-name::before {
+  content: "";
+  position: absolute;
+  inset: -8px -22px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--mist-core);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 0%, rgba(0, 0, 0, 0.72) 60%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 0%, rgba(0, 0, 0, 0.72) 60%, transparent 100%);
+}
+
+/* Etched 4-Rivet Copperplate Personal Plaque */
+.copper-plaque {
+  position: relative;
+  z-index: 5;
+  width: min(460px, 94vw);
+  margin: 14px auto 0;
+  padding: 4px;
+  background: linear-gradient(135deg, #743e20 0%, #d89e6c 34%, #5d2f16 68%, #c98653 100%);
+  box-shadow:
+    0 12px 26px rgba(12, 8, 5, 0.34),
+    inset 0 1px 0 rgba(255, 236, 214, 0.5);
+}
+
+.copper-plaque__plate {
+  position: relative;
+  padding: 10px 14px;
+  background: #21110a;
+  border: 1px solid rgba(226, 170, 121, 0.42);
+  color: #f4e1cb;
+}
+
+.copper-plaque__rivet {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #d89e6c;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+}
+.copper-plaque__rivet--tl { top: 5px; left: 6px; }
+.copper-plaque__rivet--tr { top: 5px; right: 6px; }
+.copper-plaque__rivet--bl { bottom: 5px; left: 6px; }
+.copper-plaque__rivet--br { bottom: 5px; right: 6px; }
+
+.copper-plaque__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  letter-spacing: 0.04em;
+  color: #eac39b;
+}
+
+.copper-plaque__name {
+  font-weight: 700;
+  color: #fff2e2;
+}
+
+.copper-plaque__sep {
+  opacity: 0.52;
+}
+
+.copper-plaque__bio {
+  margin: 6px auto 8px;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  line-height: 1.52;
+  color: #f4e1cb;
+}
+
+.copper-plaque__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 14px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(228, 178, 132, 0.24);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+}
+
+.copper-plaque__link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #e8b88a;
+}
+
+/* Borderless Calligraphic Quick Navigation */
+.m-quick-nav {
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px 16px;
+  margin-top: 22px;
+  padding: 8px 14px;
+  isolation: isolate;
+}
+
+.m-quick-nav::before {
+  content: "";
+  position: absolute;
+  inset: -8px -20px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--mist-core);
+  -webkit-mask-image: radial-gradient(closest-side at 50% 50%, #000 0%, rgba(0, 0, 0, 0.78) 60%, transparent 100%);
+  mask-image: radial-gradient(closest-side at 50% 50%, #000 0%, rgba(0, 0, 0, 0.78) 60%, transparent 100%);
+}
+
+.m-quick-link {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 5px 2px;
+}
+
+.m-quick-link__roman {
+  font-family: var(--font-calligraphy);
+  font-size: 0.86rem;
+  color: var(--crimson);
+}
+
+.m-quick-link__word {
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 1.24rem;
+  color: var(--ink);
+}
+
+.m-scroll-cue {
+  position: relative;
+  z-index: 5;
+  margin-top: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--crimson);
+}
+
+.m-verse {
+  position: relative;
+  z-index: 5;
+  margin: 8px 0 0;
+  padding: 4px 10px;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.75rem;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+
+/* ==========================================================================
+   CHAPTERS I–V · PORTRAIT ENGRAVING BANNERS + MANUSCRIPT ROWS
+   ========================================================================== */
+.m-chapter {
+  position: relative;
+  padding: 18px 0 42px;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.m-chapter--last {
+  padding-bottom: 28px;
+}
+
+.m-chapter__plate {
+  position: relative;
+  width: 100%;
+  height: 224px;
+  margin-bottom: -44px;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+  will-change: transform;
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.92) 22%,
+    #000 58%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    rgba(0, 0, 0, 0.92) 22%,
+    #000 58%,
+    rgba(0, 0, 0, 0.45) 82%,
+    transparent 100%
+  );
+}
+
+.m-chapter__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+  filter: sepia(0.28) contrast(1.16) brightness(0.95);
+  mix-blend-mode: multiply;
+  opacity: 0.78;
+}
+
+.m-chapter__ghost {
+  position: absolute;
+  right: -8%;
+  top: 0;
+  width: 58%;
+  height: 100%;
+  object-fit: cover;
+  filter: sepia(0.32) contrast(1.08);
+  mix-blend-mode: multiply;
+  opacity: 0.16;
+  -webkit-mask-image: linear-gradient(to left, #000 0%, transparent 100%);
+  mask-image: linear-gradient(to left, #000 0%, transparent 100%);
+}
+
+html[data-edition="nocturne"] .m-chapter__img {
+  filter: invert(1) sepia(0.22) contrast(1.18) brightness(0.84);
+  mix-blend-mode: screen;
+  opacity: 0.66;
+}
+
+html[data-edition="nocturne"] .m-chapter__img--dark-art {
+  filter: contrast(1.14) brightness(0.92) sepia(0.1);
+  mix-blend-mode: screen;
+  opacity: 0.78;
+}
+
+html[data-edition="nocturne"] .m-chapter__ghost {
+  filter: invert(1) sepia(0.2) contrast(1.1) brightness(0.8);
+  mix-blend-mode: screen;
+  opacity: 0.15;
+}
+
+.m-chapter__body {
+  position: relative;
+  z-index: 2;
+  max-width: 540px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.m-chapter__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 14px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--hairline-strong);
+}
+
+.m-chapter__title {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+  font-weight: 400;
+  line-height: 0.96;
+}
+
+.m-chapter__roman {
+  font-family: var(--font-calligraphy);
+  font-size: 1.4rem;
+  color: var(--crimson);
+}
+
+.m-chapter__word {
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: clamp(2.15rem, 9.6vw, 2.75rem);
+  color: var(--ink);
+}
+
+.m-chapter__whisper {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--crimson);
+}
+
+.m-liturgy {
+  margin: 0 0 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 7px;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.77rem;
+  line-height: 1.45;
+  color: var(--ink-2);
+}
+
+.realm-liturgy__cross {
+  color: var(--crimson);
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.realm-liturgy__latin {
+  color: var(--crimson);
+  font-style: normal;
+  font-size: 0.72rem;
+  letter-spacing: 0.05em;
+}
+
+.realm-liturgy__sep {
+  opacity: 0.52;
+}
+
+.realm-liturgy__gloss {
+  font-family: var(--font-serif);
+  font-style: normal;
+  font-size: 0.77rem;
+  color: var(--ink-2);
+}
+
+.m-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  width: 100%;
+}
+
+.m-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.ink-filter {
+  position: relative;
+  padding: 6px 3px;
+  font-family: var(--font-serif);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-3);
+}
+
+.ink-filter.is-active {
+  color: var(--crimson);
+  border-bottom: 1.5px solid var(--crimson);
+}
+
+.m-quill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 0;
+  border-bottom: 1px dashed var(--crimson);
+  font-family: var(--font-serif);
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.m-cn-note {
+  font-family: var(--font-serif);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+/* Manuscript Entry Rows */
+.m-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.inscription-item {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 18px;
+  align-items: baseline;
+  gap: 8px 10px;
+  padding: 13px 2px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.inscription-item__num {
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 1.15rem;
+  color: var(--crimson);
+  font-variant-numeric: tabular-nums;
+}
+
+.inscription-item__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.inscription-item__title {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-weight: 700;
+  line-height: 1.44;
+  color: var(--ink);
+}
+
+.m-list--opera .inscription-item__title {
+  font-family: var(--font-display);
+  font-size: 1.24rem;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+}
+
+.inscription-item__tags {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-3);
+  letter-spacing: 0.02em;
+}
+
+.inscription-item__rubric {
+  grid-column: 2;
+  font-family: var(--font-serif);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.inscription-item__arrow {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: center;
+  color: var(--ink-2);
+}
+
+.empty-whisper {
+  margin: 0;
+  padding: 14px 2px 18px;
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--ink-3);
+}
+
+.m-colophon {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.05em;
+  color: var(--ink-3);
+}
+
+.m-rewind {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+/* ==========================================================================
+   FIXED BOTTOM MANUSCRIPT CHAPTER DOCK
+   ========================================================================== */
+.m-dock {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+  padding: 6px calc(10px + env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) calc(10px + env(safe-area-inset-left, 0px));
+  background-color: var(--dock-bg);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--hairline-strong);
+}
+
+.m-dock__line {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+}
+
+.m-dock__bead {
+  position: absolute;
+  top: 0;
+  left: clamp(10px, var(--depth-pct, 0%), calc(100% - 10px));
+  width: 7px;
+  height: 7px;
+  background: var(--crimson);
+  transform: translate(-50%, -50%) rotate(45deg);
+  transition: left 0.1s linear;
+}
+
+.m-dock__stop {
+  flex: 1 1 auto;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  color: var(--ink-2);
+  opacity: 0.86;
+}
+
+.m-dock__stop.is-active {
+  color: var(--ink);
+  opacity: 1;
+}
+
+.m-dock__num {
+  font-family: var(--font-calligraphy);
+  font-size: 0.9rem;
+}
+
+.m-dock__stop.is-active .m-dock__num {
+  color: var(--crimson);
+}
+
+.m-dock__label {
+  display: none;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.88rem;
+}
+
+.m-dock__stop.is-active .m-dock__label {
+  display: inline;
+}
+
+/* Toast Notification */
+.press-toast {
+  position: fixed;
+  left: 14px;
+  right: 14px;
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  z-index: 90;
+  padding: 9px 14px;
+  background: #16110b;
+  color: #f4ead7;
+  border-bottom: 2px solid #c51f33;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .coin-3d,
+  .m-dock__bead,
+  ::view-transition-new(root) {
+    transition: none !important;
+    animation: none !important;
+  }
+}
