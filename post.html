@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-edition="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTON — 手稿阅读卷</title>
+  <meta name="description" content="Aston 独立文章、研究札记、中文随笔与演讲圣灯放映台阅读页。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%239c1424'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23f0e7d4' stroke-width='2.4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='32' fill='%23f0e7d4'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./reader.css?v=1.0.0" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Underlying Three.js Sacred Vellum & Chiaroscuro Engraving Canvas -->
+  <div class="webgl-stage" aria-hidden="true">
+    <canvas id="reader-webgl"></canvas>
+    <div class="fallback-parchment" id="reader-fallback-bg"></div>
+  </div>
+
+  <!-- Hairline Crimson Reading Progress Thread -->
+  <div class="reading-thread" aria-hidden="true">
+    <span class="reading-thread__bar" id="reading-progress-bar"></span>
+  </div>
+
+  <!-- Fixed Top-Right Vermilion Chop Language Seal (ZH ⇄ EN Global Toggle) -->
+  <button id="lang-seal" class="lang-seal" type="button" aria-pressed="false" aria-label="切换为全英文页面">
+    <span class="lang-seal__stamp" aria-hidden="true">
+      <span class="lang-seal__face lang-seal__face--zh">中</span>
+      <span class="lang-seal__face lang-seal__face--en">EN</span>
+    </span>
+    <span class="lang-seal__caption" aria-hidden="true">
+      <span class="lang-seal__opt lang-seal__opt--zh">中</span>
+      <span class="lang-seal__slash">/</span>
+      <span class="lang-seal__opt lang-seal__opt--en">EN</span>
+    </span>
+  </button>
+
+  <!-- Sanctuary Folio Topbar -->
+  <header class="codex-topbar">
+    <div class="codex-topbar__inner">
+      <a href="./index.html" class="codex-back-link" id="reader-back-link"></a>
+      <div class="codex-topbar__right">
+        <a href="./index.html" class="codex-brand-mark">ASTON</a>
+        <div class="edition-coin-wrap">
+          <button
+            type="button"
+            class="coin-btn coin-btn--sm"
+            id="reader-avatar-toggle"
+            aria-pressed="false"
+            aria-label="点击头像硬币切换昼夜印版"
+          >
+            <span class="coin-3d">
+              <span class="coin-face coin-face--front">
+                <img src="./assets/aston-avatar.jpg" alt="" />
+              </span>
+              <span class="coin-face coin-face--back">
+                <img src="./assets/aston-avatar.jpg" alt="" />
+              </span>
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Illuminated Reading Folio -->
+  <main class="codex-main" id="reader-top">
+    <div class="codex-clearing" id="reader-root"></div>
+  </main>
+
+  <!-- Manuscript Colophon Footer -->
+  <footer class="codex-footer">
+    <div class="codex-footer__inner">
+      <div class="codex-footer__brand">
+        <span class="codex-footer__alpha">Α · Ω</span>
+        <a href="./index.html" class="codex-footer__name">ASTON</a>
+      </div>
+      <nav class="codex-footer__links" aria-label="Footer Sections">
+        <a href="./index.html#projects"><span class="codex-footer__num">I</span> Opera</a>
+        <a href="./index.html#blog"><span class="codex-footer__num">II</span> Blog</a>
+        <a href="./index.html#notes"><span class="codex-footer__num">III</span> Notes</a>
+        <a href="./index.html#thoughts"><span class="codex-footer__num">IV</span> Thoughts</a>
+        <a href="./index.html#talks"><span class="codex-footer__num">V</span> Talks</a>
+      </nav>
+      <div class="codex-footer__colophon">
+        <span>MMXXVI</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="press-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./content.js?v=1.0.0"></script>
+  <script type="module" src="./post.js?v=1.0.0"></script>
+</body>
+</html>

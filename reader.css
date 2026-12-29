@@ -1,0 +1,1141 @@
+/* ==========================================================================
+   ASTON v14 — Sacred Chiaroscuro Codex Reader (post.html)
+   Shares tokens, 4-font stack, WebGL vellum stage & water-drop coin toggle
+   with index.html (scroll.css / Ars Magna Lucis et Umbrae).
+   ========================================================================== */
+
+:root {
+  --font-display: 'Bodoni Moda', 'Noto Serif SC', Georgia, serif;
+  --font-calligraphy: 'IM Fell English', 'Noto Serif SC', Georgia, serif;
+  --font-serif: 'Noto Serif SC', 'IM Fell English', Georgia, serif;
+  --font-mono: 'Azeret Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Day Vellum Palette — exact match to DESIGN.md & scroll.css */
+  --paper: #e9dec6;
+  --ink: #16110b;
+  --ink-2: #3a2e22;
+  --ink-3: #574736;
+  --crimson: #9c1424;
+  --hairline: rgba(22, 17, 11, 0.2);
+  --hairline-strong: rgba(22, 17, 11, 0.48);
+  --mist-core: rgba(233, 222, 198, 0.9);
+  --surface-tint: rgba(22, 17, 11, 0.035);
+  --surface-crimson: rgba(156, 20, 36, 0.055);
+  --scrollbar-thumb: rgba(156, 20, 36, 0.46);
+}
+
+html[data-edition="nocturne"] {
+  --paper: #0c0a10;
+  --ink: #f2e8d5;
+  --ink-2: #d2c6b0;
+  --ink-3: #a79b86;
+  --crimson: #f06a78;
+  --hairline: rgba(242, 232, 213, 0.18);
+  --hairline-strong: rgba(242, 232, 213, 0.46);
+  --mist-core: rgba(12, 10, 16, 0.88);
+  --surface-tint: rgba(242, 232, 213, 0.038);
+  --surface-crimson: rgba(240, 106, 120, 0.08);
+  --scrollbar-thumb: rgba(240, 106, 120, 0.45);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) transparent;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background: transparent;
+  color: var(--ink);
+  overflow-x: hidden;
+  transition: color 0.55s ease;
+}
+
+::selection {
+  background: #9c1424;
+  color: #fff8ed;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 4px;
+}
+
+/* ==========================================================================
+   UNDERLYING THREE.JS SACRED VELLUM STAGE & FALLBACK
+   ========================================================================== */
+.webgl-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#reader-webgl {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fallback-parchment {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background-color: var(--paper);
+  transition: opacity 0.4s ease, background-color 0.6s ease;
+}
+
+html.is-css-3d-fallback .fallback-parchment {
+  opacity: 1;
+}
+
+/* Top Crimson Reading Progress Thread */
+.reading-thread {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 80;
+  pointer-events: none;
+}
+
+.reading-thread__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--crimson);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+/* ==========================================================================
+   VERMILION CHOP LANGUAGE SEAL (EXACT SHARED CHROME WITH index.html)
+   ========================================================================== */
+.lang-seal {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 75;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+}
+
+.lang-seal__stamp {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  background: #9c1424;
+  color: #f6ecda;
+  border: 2px solid #f6ecda;
+  box-shadow:
+    0 0 0 2px #9c1424,
+    0 8px 20px rgba(15, 10, 8, 0.34);
+  transition: transform 0.28s var(--ease-out-expo), background-color 0.25s ease;
+}
+
+.lang-seal:hover .lang-seal__stamp {
+  transform: translateY(-2px) rotate(-2deg);
+  background: #b3192b;
+}
+
+.lang-seal__face {
+  position: absolute;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  line-height: 1;
+  transition: opacity 0.24s ease, transform 0.28s var(--ease-out-expo);
+}
+
+.lang-seal__face--zh {
+  font-size: 1.35rem;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lang-seal__face--en {
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+html[lang="en"] .lang-seal__face--zh {
+  opacity: 0;
+  transform: scale(0.75);
+}
+
+html[lang="en"] .lang-seal__face--en {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.lang-seal__caption {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+
+html[lang="zh-CN"] .lang-seal__opt--zh,
+html[lang="en"] .lang-seal__opt--en {
+  color: var(--crimson);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   3D CAST-BRONZE PORTRAIT COIN TOGGLE
+   ========================================================================== */
+.edition-coin-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.coin-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  perspective: 720px;
+  transition: transform 0.35s var(--ease-out-expo);
+}
+
+.coin-btn--sm {
+  width: 38px;
+  height: 38px;
+}
+
+.coin-btn:hover {
+  transform: scale(1.06);
+}
+
+.coin-3d {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1.15, 0.36, 1);
+  box-shadow:
+    0 8px 18px rgba(14, 10, 6, 0.28),
+    0 0 0 2px #9c1424,
+    0 0 0 4px rgba(233, 222, 198, 0.8);
+}
+
+html[data-edition="nocturne"] .coin-3d {
+  transform: rotateY(180deg);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.6),
+    0 0 0 2px #f06a78,
+    0 0 0 4px rgba(242, 232, 213, 0.3);
+}
+
+.coin-btn.is-flipping .coin-3d {
+  animation: coin-spin-impulse 0.68s cubic-bezier(0.22, 1.12, 0.36, 1);
+}
+
+@keyframes coin-spin-impulse {
+  0% { transform: rotateY(0deg) scale(1); }
+  42% { transform: rotateY(190deg) scale(1.14) translateZ(14px); }
+  100% { transform: rotateY(360deg) scale(1); }
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+  border: 2px solid #c98653;
+  background: #14100d;
+}
+
+.coin-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.coin-face--front img {
+  filter: contrast(1.1) sepia(0.14);
+}
+
+.coin-face--back {
+  transform: rotateY(180deg);
+  border-color: #d2c6b0;
+}
+
+.coin-face--back img {
+  filter: grayscale(1) contrast(1.25) brightness(0.88);
+}
+
+.coin-edition-label {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   SANCTUARY TOPBAR
+   ========================================================================== */
+.codex-topbar {
+  position: relative;
+  z-index: 40;
+  border-bottom: 1px solid var(--hairline-strong);
+  background-color: var(--mist-core);
+  backdrop-filter: blur(6px);
+}
+
+.codex-topbar__inner {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 18px 110px 18px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+
+.codex-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 1rem;
+  color: var(--ink-2);
+  transition: color 0.22s ease, transform 0.26s var(--ease-out-expo);
+}
+
+.codex-back-link:hover {
+  color: var(--crimson);
+  transform: translateX(-3px);
+}
+
+.codex-topbar__right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.codex-brand-mark {
+  font-family: var(--font-display);
+  font-size: 1.18rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-shadow: 1.5px 1px 0 #9c1424;
+  transition: color 0.22s ease;
+}
+
+.codex-brand-mark:hover {
+  color: var(--crimson);
+}
+
+/* ==========================================================================
+   MAIN ILLUMINATED READING FOLIO & MIST CLEARING
+   ========================================================================== */
+.codex-main {
+  position: relative;
+  z-index: 10;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 64px 32px 96px;
+  min-height: calc(100vh - 156px);
+}
+
+body[data-view="talk"] .codex-main {
+  max-width: 940px;
+}
+
+.codex-clearing {
+  position: relative;
+  isolation: isolate;
+}
+
+/* Mask strictly the quiet parchment/obsidian clearing behind text */
+.codex-clearing::before {
+  content: "";
+  position: absolute;
+  inset: -44px -72px;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--mist-core);
+  -webkit-mask-image: radial-gradient(
+    closest-side at 50% 45%,
+    #000 0%,
+    rgba(0, 0, 0, 0.97) 72%,
+    rgba(0, 0, 0, 0.45) 88%,
+    transparent 100%
+  );
+  mask-image: radial-gradient(
+    closest-side at 50% 45%,
+    #000 0%,
+    rgba(0, 0, 0, 0.97) 72%,
+    rgba(0, 0, 0, 0.45) 88%,
+    transparent 100%
+  );
+}
+
+/* Folio Header — Strict Tier 1 Focal Anchor (no liturgy, no lead summary) */
+.folio-head {
+  position: relative;
+  padding-bottom: 24px;
+  margin-bottom: 44px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.folio-title {
+  margin: 0;
+  max-width: 26ch;
+  font-family: var(--font-serif);
+  font-size: clamp(2.15rem, 3.8vw, 3.05rem);
+  font-weight: 900;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.folio-meta {
+  margin: 16px 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.folio-meta__sep {
+  opacity: 0.48;
+}
+
+.folio-rubric {
+  font-family: var(--font-serif);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  letter-spacing: 0.02em;
+}
+
+.folio-cn-mark {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ink-3);
+}
+
+.folio-ornament {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin: 52px 0 0;
+  color: var(--ink-3);
+  opacity: 0.36;
+}
+
+/* ==========================================================================
+   SINGLE-COLUMN PROSE (STRICT TIER 2 HEADINGS → TIER 3 BODY TEXT)
+   ========================================================================== */
+.folio-prose {
+  font-family: var(--font-serif);
+  font-size: 1.07rem;
+  line-height: 1.98;
+  color: var(--ink);
+  max-width: 68ch;
+}
+
+.folio-prose p {
+  margin: 0 0 24px;
+}
+
+.folio-prose h2 {
+  margin: 48px 0 18px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-serif);
+  font-size: clamp(1.34rem, 1.95vw, 1.56rem);
+  font-weight: 900;
+  line-height: 1.36;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.folio-prose blockquote,
+.folio-quote {
+  margin: 30px 0;
+  padding: 16px 22px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-tint);
+  font-family: var(--font-serif);
+  font-size: 1.01rem;
+  font-weight: 500;
+  line-height: 1.84;
+  color: var(--ink-2);
+}
+
+/* ==========================================================================
+   SINGLE-COLUMN NOTES & THOUGHTS
+   ========================================================================== */
+.folio-single {
+  max-width: 68ch;
+}
+
+.folio-note-body {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.07rem;
+  line-height: 1.98;
+  color: var(--ink);
+}
+
+.folio-answer-wrap {
+  margin-top: 30px;
+}
+
+.folio-answer-box {
+  margin-top: 18px;
+  padding: 20px 24px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-tint);
+  font-size: 1.01rem;
+  line-height: 1.88;
+  color: var(--ink);
+}
+
+.folio-answer-heading {
+  margin: 0 0 12px;
+  font-family: var(--font-serif);
+  font-size: 1.22rem;
+  font-weight: 900;
+  line-height: 1.36;
+  color: var(--ink);
+}
+
+.folio-answer-box p {
+  margin: 0;
+}
+
+.folio-note-actions {
+  margin-top: 32px;
+  padding-top: 22px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+/* Smooth CSS Grid-Row Drawer */
+.drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.38s var(--ease-out-expo);
+}
+
+.drawer[data-open="true"] {
+  grid-template-rows: 1fr;
+}
+
+.drawer > div {
+  overflow: hidden;
+  visibility: hidden;
+  transition: visibility 0.38s step-end;
+}
+
+.drawer[data-open="true"] > div {
+  visibility: visible;
+  transition: visibility 0s step-start;
+}
+
+/* ==========================================================================
+   MANUSCRIPT BUTTONS & SCRIPTORIUM LEDGER COMPOSER
+   ========================================================================== */
+.codex-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 18px;
+  border: 1px solid var(--hairline-strong);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  border-radius: 0;
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
+.codex-btn:hover {
+  border-color: var(--crimson);
+  color: var(--crimson);
+}
+
+.codex-btn--primary {
+  background: #9c1424;
+  border-color: #9c1424;
+  color: #f6ecda;
+}
+
+.codex-btn--primary:hover {
+  background: #b5182b;
+  border-color: #b5182b;
+  color: #fff8ed;
+}
+
+.codex-btn--sm {
+  padding: 6px 14px;
+  font-size: 0.8rem;
+}
+
+.scriptorium-form {
+  max-width: 78ch;
+  padding: 28px 0 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.composer-row {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr) 210px;
+  gap: 16px;
+}
+
+.composer-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-family: var(--font-serif);
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+
+.composer-field input,
+.composer-field select,
+.composer-field textarea {
+  padding: 10px 12px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-tint);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  font-weight: 500;
+  border-radius: 0;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.composer-field input:focus,
+.composer-field select:focus,
+.composer-field textarea:focus {
+  outline: none;
+  border-color: var(--crimson);
+  background: var(--surface-crimson);
+}
+
+.composer-field select option {
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.composer-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--hairline);
+}
+
+.composer-error {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.composer-actions {
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
+/* ==========================================================================
+   TALKS · 16:9 SANCTUM MAGIC-LANTERN SLIDE PROJECTOR
+   ========================================================================== */
+.lantern-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-bottom: 42px;
+}
+
+.lantern-stage:focus-visible {
+  outline: 2px solid var(--crimson);
+  outline-offset: 6px;
+}
+
+.lantern-frame {
+  display: grid;
+  grid-template-columns: 1.28fr 0.72fr;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--hairline-strong);
+  background: #100d14;
+  color: #f2e8d5;
+  overflow: hidden;
+  box-shadow: 0 18px 42px rgba(10, 7, 6, 0.28);
+}
+
+.lantern-frame__text {
+  padding: 30px 34px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.lantern-frame__meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(242, 232, 213, 0.2);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: #d2c6b0;
+  font-variant-numeric: tabular-nums;
+}
+
+#slide-counter {
+  color: #f06a78;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.lantern-frame__title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.22rem, 2vw, 1.66rem);
+  font-weight: 700;
+  line-height: 1.38;
+  color: #f2e8d5;
+}
+
+.lantern-frame__bullets {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-family: var(--font-serif);
+  font-size: 0.94rem;
+  line-height: 1.66;
+  color: #d2c6b0;
+}
+
+.lantern-frame__foot {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: #a79b86;
+}
+
+.lantern-frame__art {
+  border-left: 1px solid rgba(242, 232, 213, 0.24);
+  overflow: hidden;
+  background: #0c0a10;
+}
+
+.lantern-frame__art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(0.85) contrast(1.2) brightness(0.92);
+}
+
+.lantern-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lantern-controls__steps {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.lantern-step {
+  padding: 6px 11px;
+  border: 1px solid var(--hairline);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--ink-2);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.lantern-step:hover {
+  border-color: var(--hairline-strong);
+  color: var(--ink);
+}
+
+.lantern-step.is-current {
+  border-color: var(--crimson);
+  color: var(--crimson);
+  font-weight: 700;
+}
+
+.lantern-note {
+  margin: 0;
+  padding: 16px 20px;
+  border-top: 1px solid var(--hairline-strong);
+  border-bottom: 1px solid var(--hairline-strong);
+  background: var(--surface-tint);
+  font-size: 0.93rem;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+
+.lantern-note strong {
+  color: var(--crimson);
+}
+
+.folio-chronicle h2 {
+  margin: 48px 0 18px;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--hairline);
+  font-family: var(--font-serif);
+  font-size: clamp(1.34rem, 1.95vw, 1.56rem);
+  font-weight: 900;
+  line-height: 1.36;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.chronicle-dl {
+  margin: 0;
+  border-top: 1px solid var(--hairline-strong);
+}
+
+.chronicle-dl > div {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.95rem;
+}
+
+.chronicle-dl dt {
+  font-weight: 700;
+  color: var(--crimson);
+}
+
+.chronicle-dl dd {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 1.72;
+}
+
+/* ==========================================================================
+   ADJACENT FOLIO PAGER & 404 LOST FOLIO
+   ========================================================================== */
+.folio-pager {
+  margin-top: 56px;
+  padding-top: 26px;
+  border-top: 1px solid var(--hairline-strong);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+.folio-pager__leaf {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 6px;
+  border-bottom: 1px solid var(--hairline);
+  transition: border-color 0.22s ease, transform 0.26s var(--ease-out-expo);
+}
+
+.folio-pager__leaf--next {
+  text-align: right;
+  align-items: flex-end;
+}
+
+.folio-pager__dir {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.92rem;
+  color: var(--crimson);
+}
+
+.folio-pager__title {
+  font-family: var(--font-serif);
+  font-size: 1.04rem;
+  font-weight: 700;
+  line-height: 1.44;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.folio-pager__leaf:hover {
+  border-bottom-color: var(--crimson);
+  transform: translateX(4px);
+}
+
+.folio-pager__leaf--next:hover {
+  transform: translateX(-4px);
+}
+
+.folio-pager__leaf:hover .folio-pager__title {
+  color: var(--crimson);
+}
+
+.folio-lost {
+  padding: 40px 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 18px;
+}
+
+/* ==========================================================================
+   MANUSCRIPT COLOPHON FOOTER
+   ========================================================================== */
+.codex-footer {
+  position: relative;
+  z-index: 20;
+  border-top: 1px solid var(--hairline-strong);
+  background-color: var(--mist-core);
+  backdrop-filter: blur(6px);
+}
+
+.codex-footer__inner {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 22px 32px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 28px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-3);
+}
+
+.codex-footer__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.codex-footer__alpha {
+  color: var(--crimson);
+  font-weight: 500;
+}
+
+.codex-footer__name {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+}
+
+.codex-footer__tag {
+  font-family: var(--font-serif);
+  color: var(--ink-3);
+}
+
+.codex-footer__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 20px;
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.98rem;
+  color: var(--ink-2);
+}
+
+.codex-footer__links a:hover {
+  color: var(--crimson);
+}
+
+.codex-footer__num {
+  color: var(--crimson);
+  font-style: normal;
+  font-size: 0.8rem;
+  margin-right: 3px;
+}
+
+.codex-footer__colophon {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Toast Notification */
+.press-toast {
+  position: fixed;
+  left: 24px;
+  bottom: 22px;
+  z-index: 90;
+  padding: 9px 16px;
+  background: #16110b;
+  color: #f4ead7;
+  border-bottom: 2px solid #9c1424;
+  font-family: var(--font-serif);
+  font-size: 0.83rem;
+  font-weight: 600;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ==========================================================================
+   RESPONSIVE BREAKPOINTS (1080px & 760px)
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .codex-main {
+    padding: 44px 28px 72px;
+  }
+}
+
+@media (max-width: 760px) {
+  .lang-seal {
+    top: 12px;
+    right: 12px;
+  }
+  .lang-seal__stamp {
+    width: 40px;
+    height: 40px;
+  }
+  .codex-topbar__inner {
+    padding: 14px 76px 14px 16px;
+    gap: 10px 12px;
+  }
+  .coin-edition-label {
+    display: none;
+  }
+  .codex-brand-mark {
+    font-size: 1.02rem;
+  }
+  .codex-topbar__right {
+    gap: 10px;
+  }
+  .codex-main {
+    padding: 32px 18px 64px;
+  }
+  .codex-clearing::before {
+    inset: -24px -18px;
+  }
+  .folio-title {
+    font-size: clamp(1.52rem, 6.8vw, 2.05rem);
+  }
+  .composer-row,
+  .folio-pager {
+    grid-template-columns: 1fr;
+  }
+  .folio-pager__leaf--next {
+    text-align: left;
+    align-items: flex-start;
+  }
+  .lantern-frame {
+    grid-template-columns: 1fr;
+    aspect-ratio: auto;
+  }
+  .lantern-frame__text {
+    padding: 22px 20px;
+  }
+  .lantern-frame__art {
+    aspect-ratio: 16 / 9;
+    border-left: 0;
+    border-top: 1px solid rgba(242, 232, 213, 0.24);
+  }
+  .chronicle-dl > div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .codex-footer__inner {
+    padding: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .coin-3d,
+  .codex-back-link,
+  .folio-pager__leaf {
+    transition: none !important;
+    animation: none !important;
+  }
+}

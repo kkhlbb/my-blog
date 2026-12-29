@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-edition="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ASTON — 神话长卷与个人作品档案</title>
+  <meta name="description" content="Aston 的个人主页：木刻生命之树、多雷《失乐园》立体穿云长卷与蚀刻铜版名牌，连接 GitHub 作品与独立长文、札记、随笔和演讲阅读页。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%239c1424'/%3E%3Crect x='6' y='6' width='52' height='52' fill='none' stroke='%23f0e7d4' stroke-width='2.4'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Georgia,serif' font-weight='900' font-size='32' fill='%23f0e7d4'%3E%E4%B8%AD%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@400;500&amp;family=Bodoni+Moda:ital,opsz,wght@0,6..96,700;0,6..96,900;1,6..96,500&amp;family=IM+Fell+English:ital@0;1&amp;family=Noto+Serif+SC:wght@500;600;700;900&amp;display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./scroll.css?v=1.0.0" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Underlying Three.js Multi-Plane Z-Tunnel & Water-Drop Ripple Canvas -->
+  <div class="webgl-stage" aria-hidden="true">
+    <canvas id="scroll-webgl"></canvas>
+    <div class="fallback-parchment" id="scroll-fallback-bg"></div>
+  </div>
+
+  <!-- Top-Left Persistent Coin Compass (emerges once camera dives past Prologus) -->
+  <div class="hud-compass" id="hud-compass" data-visible="false">
+    <button
+      type="button"
+      class="coin-btn coin-btn--sm"
+      id="hud-avatar-toggle"
+      aria-pressed="false"
+      aria-label="点击头像硬币切换昼夜印版"
+    >
+      <span class="coin-3d">
+        <span class="coin-face coin-face--front">
+          <img src="./assets/aston-avatar.jpg" alt="" />
+        </span>
+        <span class="coin-face coin-face--back">
+          <img src="./assets/aston-avatar.jpg" alt="" />
+        </span>
+      </span>
+    </button>
+    <button type="button" class="hud-brand-btn" id="hud-home-btn" aria-label="返回卷首 ASTON">
+      ASTON
+    </button>
+  </div>
+
+  <!-- Fixed Top-Right Vermilion Chop Language Seal (ZH ⇄ EN Global Toggle) -->
+  <button id="lang-seal" class="lang-seal" type="button" aria-pressed="false" aria-label="切换为全英文页面">
+    <span class="lang-seal__stamp" aria-hidden="true">
+      <span class="lang-seal__face lang-seal__face--zh">中</span>
+      <span class="lang-seal__face lang-seal__face--en">EN</span>
+    </span>
+    <span class="lang-seal__caption" aria-hidden="true">
+      <span class="lang-seal__opt lang-seal__opt--zh">中</span>
+      <span class="lang-seal__slash">/</span>
+      <span class="lang-seal__opt lang-seal__opt--en">EN</span>
+    </span>
+  </button>
+
+  <!-- Right-Margin Astrolabe Depth Thread (6 Z-Depth Stations, Zero Boxes) -->
+  <nav class="depth-thread" id="depth-thread" aria-label="Scroll Realms">
+    <div class="depth-thread__line" aria-hidden="true">
+      <span class="depth-thread__bead" id="depth-thread-bead"></span>
+    </div>
+    <button type="button" class="depth-stop is-active" data-goto-realm="0">
+      <span class="depth-stop__num">0</span>
+      <span class="depth-stop__label">Aston</span>
+    </button>
+    <button type="button" class="depth-stop" data-goto-realm="1">
+      <span class="depth-stop__num">I</span>
+      <span class="depth-stop__label">Opera</span>
+    </button>
+    <button type="button" class="depth-stop" data-goto-realm="2">
+      <span class="depth-stop__num">II</span>
+      <span class="depth-stop__label">Blog</span>
+    </button>
+    <button type="button" class="depth-stop" data-goto-realm="3">
+      <span class="depth-stop__num">III</span>
+      <span class="depth-stop__label">Notes</span>
+    </button>
+    <button type="button" class="depth-stop" data-goto-realm="4">
+      <span class="depth-stop__num">IV</span>
+      <span class="depth-stop__label">Thoughts</span>
+    </button>
+    <button type="button" class="depth-stop" data-goto-realm="5">
+      <span class="depth-stop__num">V</span>
+      <span class="depth-stop__label">Talks</span>
+    </button>
+  </nav>
+
+  <!-- Synchronized Crisp DOM Typography Realms Floating inside the 3D Z-Tunnel -->
+  <main class="realms-viewport" id="realms-viewport">
+    <!-- =================================================================
+         REALM 0 (Z = 0) · FRONTISPIECE (Tree of Life, Coin, ASTON, Plaque)
+         ================================================================= -->
+    <section
+      class="realm realm--frontispiece is-Interactive"
+      id="realm-0"
+      data-realm-index="0"
+      data-realm-z="0"
+      aria-label="ASTON Frontispiece"
+    >
+      <div class="frontispiece-core">
+        <div class="frontispiece-medallion-slot">
+          <button
+            type="button"
+            class="coin-btn coin-btn--hero"
+            id="hero-avatar-toggle"
+            aria-pressed="false"
+            aria-label="点击头像硬币切换昼夜印版"
+          >
+            <span class="coin-3d">
+              <span class="coin-face coin-face--front">
+                <img src="./assets/aston-avatar.jpg" alt="ASTON" />
+              </span>
+              <span class="coin-face coin-face--back">
+                <img src="./assets/aston-avatar.jpg" alt="" />
+              </span>
+            </span>
+          </button>
+        </div>
+
+        <h1 class="frontispiece-name" aria-label="ASTON">ASTON</h1>
+
+        <!-- Etched 4-Rivet Copperplate Personal Display Plaque -->
+        <aside class="copper-plaque" id="hero-copper-plaque" aria-label="Personal Profile Plaque"></aside>
+
+        <!-- Borderless Humanist Calligraphic Links Floating Directly Over Parchment -->
+        <nav class="calligraphic-nav" aria-label="Primary Sections">
+          <a href="#projects" class="calligraphic-link" data-goto-realm="1">
+            <span class="calligraphic-link__roman">I</span>
+            <span class="calligraphic-link__word">Opera</span>
+          </a>
+          <a href="#blog" class="calligraphic-link" data-goto-realm="2">
+            <span class="calligraphic-link__roman">II</span>
+            <span class="calligraphic-link__word">Blog</span>
+          </a>
+          <a href="#notes" class="calligraphic-link" data-goto-realm="3">
+            <span class="calligraphic-link__roman">III</span>
+            <span class="calligraphic-link__word">Notes</span>
+          </a>
+          <a href="#thoughts" class="calligraphic-link" data-goto-realm="4">
+            <span class="calligraphic-link__roman">IV</span>
+            <span class="calligraphic-link__word">Thoughts</span>
+          </a>
+          <a href="#talks" class="calligraphic-link" data-goto-realm="5">
+            <span class="calligraphic-link__roman">V</span>
+            <span class="calligraphic-link__word">Talks</span>
+          </a>
+        </nav>
+
+        <button type="button" class="scroll-cue" id="scroll-cue-btn" data-goto-realm="1">
+          <span id="scroll-cue-label">穿云入卷</span>
+          <svg viewBox="0 0 20 24" width="14" height="17" aria-hidden="true">
+            <path d="M10 2v19M4.5 15.5L10 21l5.5-5.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+        </button>
+
+        <p class="prologus-verse" id="liturgy-prologus"></p>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         REALM I (Z = -25) · OPERA (Paradise Lost Descent + GitHub Works)
+         ================================================================= -->
+    <section
+      class="realm realm--right"
+      id="realm-1"
+      data-realm-index="1"
+      data-realm-z="-25"
+      aria-labelledby="heading-opera"
+    >
+      <div class="realm-clearing">
+        <header class="realm-head">
+          <h2 class="realm-title" id="heading-opera">
+            <span class="realm-title__roman">I</span>
+            <span class="realm-title__word">Opera</span>
+          </h2>
+          <span class="realm-whisper" id="opera-whisper">GitHub</span>
+        </header>
+        <p class="realm-liturgy" id="liturgy-opera"></p>
+        <div class="inscription-list inscription-list--opera" id="projects-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         REALM II (Z = -50) · BLOG (Paradise Lost Eden Hierarch + Essays)
+         ================================================================= -->
+    <section
+      class="realm realm--left"
+      id="realm-2"
+      data-realm-index="2"
+      data-realm-z="-50"
+      aria-labelledby="heading-blog"
+    >
+      <div class="realm-clearing">
+        <header class="realm-head">
+          <h2 class="realm-title" id="heading-blog">
+            <span class="realm-title__roman">II</span>
+            <span class="realm-title__word">Blog</span>
+          </h2>
+          <div class="ink-filters" id="blog-filters" role="tablist" aria-label="Blog Categories"></div>
+        </header>
+        <p class="realm-liturgy" id="liturgy-blog"></p>
+        <div class="inscription-list" id="blog-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         REALM III (Z = -75) · NOTES (Celestial Astrolabe + Marginalia)
+         ================================================================= -->
+    <section
+      class="realm realm--right"
+      id="realm-3"
+      data-realm-index="3"
+      data-realm-z="-75"
+      aria-labelledby="heading-notes"
+    >
+      <div class="realm-clearing realm-clearing--wide">
+        <header class="realm-head">
+          <h2 class="realm-title" id="heading-notes">
+            <span class="realm-title__roman">III</span>
+            <span class="realm-title__word">Notes</span>
+          </h2>
+          <div class="realm-tools">
+            <div class="ink-filters" id="notes-filters" role="tablist" aria-label="Notes Categories"></div>
+            <a href="./post.html?type=note&amp;compose=1" class="quill-action" id="notes-compose-link"></a>
+          </div>
+        </header>
+        <p class="realm-liturgy" id="liturgy-notes"></p>
+        <div class="inscription-grid" id="notes-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         REALM IV (Z = -100) · THOUGHTS (Revelation Beams + CN Reflections)
+         ================================================================= -->
+    <section
+      class="realm realm--left"
+      id="realm-4"
+      data-realm-index="4"
+      data-realm-z="-100"
+      aria-labelledby="heading-thoughts"
+    >
+      <div class="realm-clearing">
+        <header class="realm-head">
+          <h2 class="realm-title" id="heading-thoughts">
+            <span class="realm-title__roman">IV</span>
+            <span class="realm-title__word">Thoughts</span>
+          </h2>
+          <div class="realm-tools">
+            <span class="cn-seal-note" id="thoughts-only-badge">仅中文 · 原稿</span>
+            <div class="ink-filters" id="thoughts-filters" role="tablist" aria-label="Thoughts Categories"></div>
+          </div>
+        </header>
+        <p class="realm-liturgy" id="liturgy-thoughts"></p>
+        <div class="inscription-list" id="thoughts-list"></div>
+      </div>
+    </section>
+
+    <!-- =================================================================
+         REALM V (Z = -125) · TALKS (Empyrean Choir + Slide Decks + Close)
+         ================================================================= -->
+    <section
+      class="realm realm--center"
+      id="realm-5"
+      data-realm-index="5"
+      data-realm-z="-125"
+      aria-labelledby="heading-talks"
+    >
+      <div class="realm-clearing realm-clearing--center">
+        <header class="realm-head realm-head--center">
+          <h2 class="realm-title" id="heading-talks">
+            <span class="realm-title__roman">V</span>
+            <span class="realm-title__word">Talks</span>
+          </h2>
+        </header>
+        <p class="realm-liturgy realm-liturgy--center" id="liturgy-talks"></p>
+        <div class="inscription-list inscription-list--talks" id="talks-list"></div>
+
+        <footer class="scroll-colophon">
+          <span class="scroll-colophon__mark">Α · Ω · ASTON · MMXXVI</span>
+          <button type="button" class="rewind-link" id="rewind-scroll-btn" data-goto-realm="0">
+            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
+              <path d="M10 16V4M5 9l5-5 5 5" fill="none" stroke="currentColor" stroke-width="1.6" />
+            </svg>
+            <span id="rewind-label">回到卷首</span>
+          </button>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Native Scroll Runway Driving Z-Axis Camera Travel & Hash Anchors -->
+  <div class="scroll-runway" id="scroll-runway" aria-hidden="true">
+    <div class="scroll-anchor" id="top" style="top: 0%"></div>
+    <div class="scroll-anchor" id="projects" style="top: 20%"></div>
+    <div class="scroll-anchor" id="blog" style="top: 40%"></div>
+    <div class="scroll-anchor" id="notes" style="top: 60%"></div>
+    <div class="scroll-anchor" id="thoughts" style="top: 80%"></div>
+    <div class="scroll-anchor" id="talks" style="top: 99%"></div>
+  </div>
+
+  <div class="press-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./content.js?v=1.0.0"></script>
+  <script type="module" src="./scroll.js?v=1.0.0"></script>
+</body>
+</html>

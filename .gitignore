@@ -1,0 +1,17 @@
+# macOS & Editor metadata
+.DS_Store
+._*
+.vscode/
+.idea/
+
+# Local archives & design-tooling sidecars
+.archive/
+.impeccable/
+DESIGN.md
+PRODUCT.md
+
+# Local logs & environment overrides
+*.log
+.env
+.env.*
+local.properties
