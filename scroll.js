@@ -352,6 +352,11 @@ function renderAllContent() {
         .join('');
     }
   }
+
+  /* Re-sync concentric 3D halo & tree behind the portrait coin when plaque height changes */
+  if (typeof window.__SYNC_HERO_MEDALLION__ === 'function') {
+    window.requestAnimationFrame(() => window.__SYNC_HERO_MEDALLION__());
+  }
 }
 
 function renderBlogSection(L, ui) {
@@ -595,10 +600,10 @@ function updateDomRealmsForZ(camZ) {
     dom.hudCompass.setAttribute('data-visible', String(camZ < -10.5));
   }
 
-  /* Astrolabe depth thread indicator */
+  /* Astrolabe depth thread indicator (vertical on desktop, horizontal dock on mobile) */
   const progressPct = Math.min(100, Math.max(0, (-camZ / MAX_Z_TRAVEL) * 100));
   if (dom.depthBead) {
-    dom.depthBead.style.top = `${progressPct.toFixed(2)}%`;
+    dom.depthBead.style.setProperty('--depth-pct', `${progressPct.toFixed(2)}%`);
   }
   dom.depthStops.forEach((btn, idx) => {
     btn.classList.toggle('is-active', idx === closestIdx);
@@ -1316,10 +1321,16 @@ async function initThreeScrollEngine() {
       baseX: spec.x,
       baseY: spec.y,
       baseZ: spec.z,
+      baseW: spec.w,
+      baseH: spec.h,
       baseOpacity: spec.opacity,
       partDir: spec.partDir || 0,
       wingSide: spec.wingSide || 0,
       spin: spec.spin || 0,
+      isHeroTree: Boolean(spec.url && spec.url.includes('woodcut-tree-of-life')),
+      isHeroHalo:
+        Boolean(spec.url && (spec.url.includes('woodcut-sunburst') || spec.url.includes('woodcut-moonburst'))) ||
+        (spec.mode === 4 && spec.z === -6.3),
     });
   });
 
@@ -1327,27 +1338,61 @@ async function initThreeScrollEngine() {
   state.webglReady = true;
   state.mode = 'webgl-three';
 
+  function syncHeroMedallionPlanes() {
+    if (!dom.heroCoin || Math.abs(state.cameraZ) > 0.5) return;
+    const w = Math.max(window.innerWidth, 1);
+    const h = Math.max(window.innerHeight, 1);
+    const rect = dom.heroCoin.getBoundingClientRect();
+    if (rect.height <= 0) return;
+
+    const ndcY = 1 - 2 * ((rect.top + rect.height * 0.5) / h);
+    const tanHalfFov = Math.tan((camera.fov * Math.PI) / 360);
+    const heroScale = w <= 760 ? 0.86 : 1.0;
+
+    planes.forEach((p) => {
+      if (p.isHeroHalo) {
+        const worldY = ndcY * Math.abs(p.baseZ) * tanHalfFov;
+        p.mesh.position.y = worldY;
+        p.mesh.scale.set(p.baseW * heroScale, p.baseH * heroScale, 1);
+      } else if (p.isHeroTree) {
+        const worldY = ndcY * Math.abs(p.baseZ) * tanHalfFov;
+        p.mesh.position.y = worldY - 0.46 * heroScale;
+        p.mesh.scale.set(p.baseW * heroScale, p.baseH * heroScale, 1);
+      }
+    });
+  }
+
   function applyResponsiveStageScale() {
     const w = Math.max(window.innerWidth, 1);
     const h = Math.max(window.innerHeight, 1);
+    const aspect = w / h;
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(nextDpr);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    const portraitBoost = aspect < 1 ? Math.min(16, (1 - aspect) * 26) : 0;
+    camera.fov = 42 + portraitBoost;
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
     sharedUniforms.uResolution.value.set(w * nextDpr, h * nextDpr);
 
-    const mobilePull = w <= 760 ? 0.36 : w <= 1080 ? 0.72 : 1.0;
+    const mobilePull = w <= 760 ? 0.32 : w <= 1080 ? 0.72 : 1.0;
     planes.forEach((p) => {
       if (p.wingSide !== 0) {
         p.effectiveX = p.baseX * mobilePull;
-        p.mat.uniforms.uOpacity.value = w <= 760 ? p.baseOpacity * 0.62 : p.baseOpacity;
+        p.mat.uniforms.uOpacity.value = w <= 760 ? p.baseOpacity * 0.52 : p.baseOpacity;
       } else {
         p.effectiveX = p.baseX;
+        p.mat.uniforms.uOpacity.value = p.baseOpacity;
       }
     });
+    syncHeroMedallionPlanes();
     requestWake();
   }
+
+  window.__SYNC_HERO_MEDALLION__ = () => {
+    syncHeroMedallionPlanes();
+    requestWake();
+  };
 
   window.addEventListener('resize', applyResponsiveStageScale, { passive: true });
   applyResponsiveStageScale();

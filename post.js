@@ -1046,10 +1046,12 @@ async function initReaderWebGL() {
   function handleResize() {
     const w = Math.max(window.innerWidth, 1);
     const h = Math.max(window.innerHeight, 1);
+    const aspect = w / h;
     const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(nextDpr);
     renderer.setSize(w, h, false);
-    camera.aspect = w / h;
+    camera.fov = 42 + (aspect < 1 ? Math.min(14, (1 - aspect) * 22) : 0);
+    camera.aspect = aspect;
     camera.updateProjectionMatrix();
     shared.uResolution.value.set(w * nextDpr, h * nextDpr);
 
@@ -1253,6 +1255,39 @@ function bindEvents() {
       if (nextStage) nextStage.focus({ preventScroll: true });
     }
   });
+
+  /* Touch horizontal swipe support on 16:9 Talk slide decks */
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchTracking = false;
+
+  document.addEventListener(
+    'touchstart',
+    (e) => {
+      const target = e.target;
+      if (!(target instanceof Element) || !target.closest('#slide-stage')) return;
+      if (e.touches.length !== 1) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      touchTracking = true;
+    },
+    { passive: true }
+  );
+
+  document.addEventListener(
+    'touchend',
+    (e) => {
+      if (!touchTracking || !e.changedTouches.length) return;
+      touchTracking = false;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+        state.slideIdx += dx < 0 ? 1 : -1;
+        render();
+      }
+    },
+    { passive: true }
+  );
 }
 
 render();

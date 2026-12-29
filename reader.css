@@ -74,6 +74,11 @@ a {
   text-decoration: none;
 }
 
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 button,
 input,
 select,
@@ -246,8 +251,10 @@ html[lang="en"] .lang-seal__opt--en {
   height: 38px;
 }
 
-.coin-btn:hover {
-  transform: scale(1.06);
+@media (hover: hover) {
+  .coin-btn:hover {
+    transform: scale(1.06);
+  }
 }
 
 .coin-3d {
@@ -353,9 +360,11 @@ html[data-edition="nocturne"] .coin-3d {
   transition: color 0.22s ease, transform 0.26s var(--ease-out-expo);
 }
 
-.codex-back-link:hover {
-  color: var(--crimson);
-  transform: translateX(-3px);
+@media (hover: hover) {
+  .codex-back-link:hover {
+    color: var(--crimson);
+    transform: translateX(-3px);
+  }
 }
 
 .codex-topbar__right {
@@ -947,17 +956,19 @@ body[data-view="talk"] .codex-main {
   transition: color 0.2s ease;
 }
 
-.folio-pager__leaf:hover {
-  border-bottom-color: var(--crimson);
-  transform: translateX(4px);
-}
+@media (hover: hover) {
+  .folio-pager__leaf:hover {
+    border-bottom-color: var(--crimson);
+    transform: translateX(4px);
+  }
 
-.folio-pager__leaf--next:hover {
-  transform: translateX(-4px);
-}
+  .folio-pager__leaf--next:hover {
+    transform: translateX(-4px);
+  }
 
-.folio-pager__leaf:hover .folio-pager__title {
-  color: var(--crimson);
+  .folio-pager__leaf:hover .folio-pager__title {
+    color: var(--crimson);
+  }
 }
 
 .folio-lost {
@@ -1073,22 +1084,29 @@ body[data-view="talk"] .codex-main {
 
 @media (max-width: 760px) {
   .lang-seal {
-    top: 12px;
-    right: 12px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    right: calc(12px + env(safe-area-inset-right, 0px));
   }
   .lang-seal__stamp {
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
+  }
+  .lang-seal__caption {
+    display: none;
   }
   .codex-topbar__inner {
-    padding: 14px 76px 14px 16px;
-    gap: 10px 12px;
+    padding: calc(11px + env(safe-area-inset-top, 0px)) calc(62px + env(safe-area-inset-right, 0px)) 11px calc(16px + env(safe-area-inset-left, 0px));
+    gap: 8px 12px;
+  }
+  .coin-btn--sm {
+    width: 36px;
+    height: 36px;
   }
   .coin-edition-label {
     display: none;
   }
   .codex-brand-mark {
-    font-size: 1.02rem;
+    font-size: 1rem;
   }
   .codex-topbar__right {
     gap: 10px;
@@ -1105,6 +1123,19 @@ body[data-view="talk"] .codex-main {
   .composer-row,
   .folio-pager {
     grid-template-columns: 1fr;
+  }
+  /* 16px prevents forced iOS Safari viewport auto-zoom on input focus */
+  .composer-field input,
+  .composer-field select,
+  .composer-field textarea {
+    font-size: 1rem;
+  }
+  .composer-actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+  .codex-btn {
+    min-height: 42px;
   }
   .folio-pager__leaf--next {
     text-align: left;
@@ -1127,7 +1158,13 @@ body[data-view="talk"] .codex-main {
     gap: 4px;
   }
   .codex-footer__inner {
-    padding: 18px;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  }
+  .press-toast {
+    left: 14px;
+    right: 14px;
+    bottom: calc(18px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
   }
 }
 
