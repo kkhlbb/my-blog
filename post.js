@@ -16,16 +16,12 @@ if (!CONTENT) {
 const STORAGE = {
   LANG: 'aston_lang',
   EDITION: 'aston_edition',
-  NOTES: 'aston_local_notes_v2',
-  NOTES_LEGACY: 'aston_notes_v6',
 };
 
 const ARROW_LEFT_SVG =
   '<svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true"><path d="M14.5 9H3.5M8 4.5L3.5 9 8 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" /></svg>';
 const ARROW_RIGHT_SVG =
   '<svg viewBox="0 0 18 18" width="15" height="15" aria-hidden="true"><path d="M3.5 9h11M10 4.5L14.5 9 10 13.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="square" /></svg>';
-const ICON_QUILL =
-  '<svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true"><path d="M14.5 3.5c-3.5 0-6.8 2.4-8.3 6.2L4 14l4.3-2.2c3.8-1.5 6.2-4.8 6.2-8.3zM4 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.4" /></svg>';
 const FLOURISH_DIVIDER_SVG =
   '<div class="folio-ornament" aria-hidden="true"><svg viewBox="0 0 120 14" width="120" height="14"><path d="M2 7h46M72 7h46M60 1v12M54 7h12M57.5 2.5h5M57.5 11.5h5" fill="none" stroke="currentColor" stroke-width="1.2" /></svg></div>';
 
@@ -66,39 +62,6 @@ function writeStorage(key, value) {
   }
 }
 
-function loadMergedCustomNotes() {
-  const seen = new Set();
-  const merged = [];
-  [STORAGE.NOTES, STORAGE.NOTES_LEGACY].forEach((key) => {
-    try {
-      const raw = window.localStorage.getItem(key);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return;
-      parsed.forEach((item) => {
-        if (item && item.id && !seen.has(item.id)) {
-          seen.add(item.id);
-          merged.push(item);
-        }
-      });
-    } catch (err) {
-      console.warn('[ASTON] localStorage JSON read failed:', key, err);
-    }
-  });
-  return merged;
-}
-
-function persistCustomNotes(notes) {
-  const json = JSON.stringify(notes);
-  const ok = writeStorage(STORAGE.NOTES, json);
-  try {
-    window.localStorage.removeItem(STORAGE.NOTES_LEGACY);
-  } catch (_e) {
-    /* ignore */
-  }
-  return ok;
-}
-
 /* --------------------------------------------------------------------------
    ROUTE & STATE
    -------------------------------------------------------------------------- */
@@ -122,11 +85,12 @@ const state = {
   edition: resolveInitialEdition(),
   type: params.get('type') || 'blog',
   id: params.get('id') || '',
-  composeMode: params.get('compose') === '1',
-  customNotes: loadMergedCustomNotes(),
   answerOpen: false,
+  tocOpen: false,
   slideIdx: 0,
   speakerNoteOpen: true,
+  lightboxImages: [],
+  lightboxIdx: -1,
 
   /* WebGL telemetry & transition state */
   mouseX: 0,
@@ -165,7 +129,7 @@ function escapeHtml(str) {
 }
 
 function getAllNotes() {
-  return [...state.customNotes, ...CONTENT.notes];
+  return CONTENT.notes;
 }
 
 function isMobileReader() {
@@ -296,6 +260,139 @@ function renderNotFound() {
 }
 
 /* --------------------------------------------------------------------------
+   RICH TEXT MATH TOKENIZER & LAZY LOCAL KATEX LOADER
+   -------------------------------------------------------------------------- */
+function formatInlineMathText(text) {
+  const raw = String(text ?? '');
+  if (!raw.includes('$')) return escapeHtml(raw);
+  const parts = [];
+  const regex = /\$\$([\s\S]+?)\$\$|\$([^$\n]+?)\$/g;
+  let lastIdx = 0;
+  let match;
+  while ((match = regex.exec(raw)) !== null) {
+    if (match.index > lastIdx) {
+      parts.push(escapeHtml(raw.slice(lastIdx, match.index)));
+    }
+    if (match[1] !== undefined) {
+      parts.push(`<div class="folio-math-block" data-tex="${escapeHtml(match[1].trim())}">${escapeHtml(match[1].trim())}</div>`);
+    } else if (match[2] !== undefined) {
+      parts.push(`<span class="folio-math-inline" data-tex="${escapeHtml(match[2].trim())}">${escapeHtml(match[2].trim())}</span>`);
+    }
+    lastIdx = regex.lastIndex;
+  }
+  if (lastIdx < raw.length) {
+    parts.push(escapeHtml(raw.slice(lastIdx)));
+  }
+  return parts.join('');
+}
+
+let katexLoaderPromise = null;
+function loadLocalKatex() {
+  if (window.katex) return Promise.resolve(window.katex);
+  if (katexLoaderPromise) return katexLoaderPromise;
+  katexLoaderPromise = new Promise((resolve, reject) => {
+    if (!document.getElementById('katex-local-css')) {
+      const link = document.createElement('link');
+      link.id = 'katex-local-css';
+      link.rel = 'stylesheet';
+      link.href = './assets/vendor/katex/katex.min.css';
+      document.head.appendChild(link);
+    }
+    const script = document.createElement('script');
+    script.src = './assets/vendor/katex/katex.min.js';
+    script.defer = true;
+    script.onload = () => (window.katex ? resolve(window.katex) : reject(new Error('KaTeX global missing')));
+    script.onerror = () => reject(new Error('Failed to load local KaTeX'));
+    document.head.appendChild(script);
+  });
+  return katexLoaderPromise;
+}
+
+function hydrateMathIfNeeded() {
+  const nodes = document.querySelectorAll('.folio-math-block[data-tex], .folio-math-inline[data-tex]');
+  if (!nodes.length) return;
+  loadLocalKatex()
+    .then((katex) => {
+      nodes.forEach((el) => {
+        const tex = el.getAttribute('data-tex') || '';
+        const displayMode = el.classList.contains('folio-math-block');
+        try {
+          katex.render(tex, el, { displayMode, throwOnError: false });
+        } catch (err) {
+          console.warn('[ASTON] KaTeX render warning:', err);
+        }
+      });
+    })
+    .catch((err) => {
+      console.warn('[ASTON] KaTeX lazy load failed:', err);
+    });
+}
+
+let tocObserver = null;
+function setupTocObserver() {
+  if (tocObserver) {
+    tocObserver.disconnect();
+    tocObserver = null;
+  }
+  const headings = Array.from(document.querySelectorAll('.folio-prose h2[id]'));
+  const links = Array.from(document.querySelectorAll('[data-toc-target]'));
+  if (headings.length < 2 || !links.length || !('IntersectionObserver' in window)) return;
+
+  const setActive = (id) => {
+    links.forEach((a) => a.classList.toggle('is-active', a.getAttribute('data-toc-target') === id));
+  };
+  setActive(headings[0].id);
+
+  tocObserver = new IntersectionObserver(
+    (entries) => {
+      const visible = entries
+        .filter((e) => e.isIntersecting)
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+      if (visible.length) {
+        setActive(visible[0].target.id);
+      }
+    },
+    { rootMargin: '-12% 0px -68% 0px', threshold: 0 }
+  );
+  headings.forEach((h) => tocObserver.observe(h));
+}
+
+function openLightbox(idx) {
+  const box = document.getElementById('codex-lightbox');
+  const img = document.getElementById('lightbox-img');
+  const cap = document.getElementById('lightbox-caption');
+  const count = document.getElementById('lightbox-count');
+  const prevBtn = document.getElementById('lightbox-prev');
+  const nextBtn = document.getElementById('lightbox-next');
+  const list = state.lightboxImages;
+  if (!box || !img || !list.length) return;
+
+  const total = list.length;
+  const safeIdx = ((idx % total) + total) % total;
+  state.lightboxIdx = safeIdx;
+  const item = list[safeIdx];
+
+  img.src = item.src;
+  img.alt = item.alt || item.caption || '';
+  if (cap) cap.textContent = item.caption || item.alt || '';
+  if (count) {
+    count.textContent = total > 1 ? `${String(safeIdx + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}` : '';
+  }
+  if (prevBtn) prevBtn.hidden = total <= 1;
+  if (nextBtn) nextBtn.hidden = total <= 1;
+  box.hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+
+function closeLightbox() {
+  const box = document.getElementById('codex-lightbox');
+  if (!box || box.hidden) return;
+  box.hidden = true;
+  state.lightboxIdx = -1;
+  document.body.style.overflow = '';
+}
+
+/* --------------------------------------------------------------------------
    VIEW 1 · BLOG (?type=blog&id=...)
    -------------------------------------------------------------------------- */
 function renderBlogArticle() {
@@ -305,15 +402,63 @@ function renderBlogArticle() {
   const d = post[state.lang] || post.zh;
   document.title = `${d.title} — ASTON`;
 
-  const blocksHtml = d.blocks
+  const headings = [];
+  state.lightboxImages = [];
+
+  const blocksHtml = (d.blocks || [])
     .map((b) => {
-      if (b.type === 'h3') return `<h2>${escapeHtml(b.text)}</h2>`;
-      if (b.type === 'quote') return `<blockquote>${escapeHtml(b.text)}</blockquote>`;
-      return `<p>${escapeHtml(b.text)}</p>`;
+      if (b.type === 'h3' || b.type === 'h2') {
+        const hid = `sec-${headings.length + 1}`;
+        headings.push({ id: hid, text: b.text });
+        return `<h2 id="${hid}">${escapeHtml(b.text)}</h2>`;
+      }
+      if (b.type === 'quote') return `<blockquote>${formatInlineMathText(b.text)}</blockquote>`;
+      if (b.type === 'math') {
+        const tex = (b.tex || b.text || '').trim();
+        return `<div class="folio-math-block" data-tex="${escapeHtml(tex)}">${escapeHtml(tex)}</div>`;
+      }
+      if (b.type === 'image' && b.src) {
+        const imgIdx = state.lightboxImages.length;
+        state.lightboxImages.push({ src: b.src, alt: b.alt || '', caption: b.caption || '' });
+        return `
+          <figure class="folio-figure">
+            <button type="button" class="folio-figure__btn" data-lightbox-open="${imgIdx}" aria-label="${escapeHtml(b.caption || b.alt || 'Zoom image')}">
+              <img class="folio-figure__img" src="${escapeHtml(b.src)}" alt="${escapeHtml(b.alt || b.caption || '')}" loading="lazy" decoding="async" />
+            </button>
+            ${b.caption ? `<figcaption class="folio-figure__caption">${escapeHtml(b.caption)}</figcaption>` : ''}
+          </figure>
+        `;
+      }
+      return `<p>${formatInlineMathText(b.text)}</p>`;
     })
     .join('');
 
+  const hasToc = headings.length >= 2;
+  const tocItemsHtml = headings
+    .map((h) => `<li><a class="folio-toc-link" href="#${h.id}" data-toc-target="${h.id}">${escapeHtml(h.text)}</a></li>`)
+    .join('');
+
+  const tocDesktopHtml = hasToc
+    ? `<aside class="folio-toc-rail" aria-label="${escapeHtml(t('tocHeading'))}">
+         <span class="folio-toc-rail__title">${escapeHtml(t('tocHeading'))}</span>
+         <ol class="folio-toc-list">${tocItemsHtml}</ol>
+       </aside>`
+    : '';
+
+  const tocMobileHtml = hasToc
+    ? `<div class="folio-toc-mobile">
+         <button type="button" class="folio-toc-mobile__toggle" data-action="toggle-toc" aria-expanded="${state.tocOpen ? 'true' : 'false'}">
+           <span>${escapeHtml(state.tocOpen ? t('tocCollapse') : t('tocExpand'))} (${headings.length})</span>
+           <span aria-hidden="true">${state.tocOpen ? '−' : '+'}</span>
+         </button>
+         <div class="drawer" data-open="${state.tocOpen ? 'true' : 'false'}">
+           <div><ol class="folio-toc-mobile__list">${tocItemsHtml}</ol></div>
+         </div>
+       </div>`
+    : '';
+
   return `
+    ${tocDesktopHtml}
     <article class="folio-article">
       <header class="folio-head">
         <h1 class="folio-title">${escapeHtml(d.title)}</h1>
@@ -323,6 +468,7 @@ function renderBlogArticle() {
           <span>${escapeHtml(post.date)}</span>
         </div>
       </header>
+      ${tocMobileHtml}
 
       <div class="folio-prose">
         ${blocksHtml}
@@ -335,87 +481,31 @@ function renderBlogArticle() {
 }
 
 /* --------------------------------------------------------------------------
-   VIEW 2 · NOTE & LOCAL COMPOSER (?type=note&id=... or ?type=note&compose=1)
+   VIEW 2 · NOTE (READ-ONLY · ?type=note&id=...)
    -------------------------------------------------------------------------- */
-function renderNoteComposerHtml() {
-  const typeOptions = ['snippet', 'research', 'draft', 'interview']
-    .map((k) => `<option value="${k}">${escapeHtml(CONTENT.noteKinds[k][state.lang])}</option>`)
-    .join('');
-
-  return `
-    <form class="scriptorium-form" id="note-composer-form" novalidate>
-      <div class="composer-row">
-        <label class="composer-field">
-          <span>${escapeHtml(t('notesFormType'))}</span>
-          <select id="note-type-input">${typeOptions}</select>
-        </label>
-        <label class="composer-field">
-          <span>${escapeHtml(t('notesFormTitle'))}</span>
-          <input type="text" id="note-title-input" required placeholder="${escapeHtml(t('notesFormTitlePh'))}" />
-        </label>
-        <label class="composer-field">
-          <span>${escapeHtml(t('notesFormTags'))}</span>
-          <input type="text" id="note-tags-input" placeholder="${escapeHtml(t('notesFormTagsPh'))}" />
-        </label>
-      </div>
-      <label class="composer-field">
-        <span>${escapeHtml(t('notesFormBody'))}</span>
-        <textarea id="note-body-input" rows="5" required placeholder="${escapeHtml(t('notesFormBodyPh'))}"></textarea>
-      </label>
-      <label class="composer-field">
-        <span>${escapeHtml(t('notesFormAnswer'))}</span>
-        <textarea id="note-answer-input" rows="3" placeholder="${escapeHtml(t('notesFormAnswerPh'))}"></textarea>
-      </label>
-      <div class="composer-foot">
-        <p class="composer-error" id="note-form-error" role="alert" hidden></p>
-        <div class="composer-actions">
-          <a href="./index.html#notes" class="codex-btn">${escapeHtml(t('notesCancelBtn'))}</a>
-          <button type="submit" class="codex-btn codex-btn--primary">${ICON_QUILL}<span>${escapeHtml(t('notesSaveBtn'))}</span></button>
-        </div>
-      </div>
-    </form>
-  `;
-}
-
 function renderNotePage() {
-  state.customNotes = loadMergedCustomNotes();
   const allNotes = getAllNotes();
-
-  if (state.composeMode) {
-    document.title = `${t('notesFormHeading')} — ASTON`;
-    return `
-      <article class="folio-article">
-        <header class="folio-head">
-          <h1 class="folio-title">${escapeHtml(t('notesFormHeading'))}</h1>
-        </header>
-        ${renderNoteComposerHtml()}
-      </article>
-    `;
-  }
-
   const note = allNotes.find((n) => n.id === state.id) || (!state.id ? allNotes[0] : null);
   if (!note) return renderNotFound();
 
-  const isCustom = Boolean(note.isCustom);
-  const data = isCustom ? note : note[state.lang] || note.zh;
+  const data = note[state.lang] || note.zh;
   const kindLabel = (CONTENT.noteKinds[note.type] || CONTENT.noteKinds.snippet)[state.lang];
   const hasAnswer = Boolean(data.answer && data.answer.trim());
   document.title = `${data.title} — ASTON`;
 
   return `
-    <article class="folio-article" ${isCustom ? 'data-local-note="true"' : ''}>
+    <article class="folio-article">
       <header class="folio-head">
         <h1 class="folio-title">${escapeHtml(data.title)}</h1>
         <div class="folio-meta">
           <span class="folio-rubric">${escapeHtml(kindLabel)}</span>
-          ${isCustom ? `<span class="folio-cn-mark">${escapeHtml(t('notesLocalBadge'))}</span>` : ''}
           <span class="folio-meta__sep" aria-hidden="true">·</span>
           <span>${escapeHtml(note.date)}</span>
         </div>
       </header>
 
       <div class="folio-single">
-        <p class="folio-note-body">${escapeHtml(data.body)}</p>
+        <p class="folio-note-body">${formatInlineMathText(data.body)}</p>
 
         ${
           hasAnswer
@@ -431,7 +521,7 @@ function renderNotePage() {
               <div>
                 <div class="folio-answer-box">
                   <h2 class="folio-answer-heading">${escapeHtml(t('notesAnswerHeading'))}</h2>
-                  <p>${escapeHtml(data.answer)}</p>
+                  <p>${formatInlineMathText(data.answer)}</p>
                 </div>
               </div>
             </div>
@@ -439,19 +529,10 @@ function renderNotePage() {
         `
             : ''
         }
-
-        <div class="folio-note-actions">
-          <a href="./post.html?type=note&amp;compose=1" class="codex-btn codex-btn--sm">${ICON_QUILL}<span>${escapeHtml(t('notesAddBtn'))}</span></a>
-          ${
-            isCustom
-              ? `<button type="button" class="codex-btn codex-btn--primary codex-btn--sm" data-action="delete-local-note" data-id="${escapeHtml(note.id)}">${escapeHtml(t('notesDeleteBtn'))}</button>`
-              : ''
-          }
-        </div>
       </div>
 
       ${FLOURISH_DIVIDER_SVG}
-      ${renderPrevNext(allNotes, note.id, 'note', (n) => (n.isCustom ? n.title : (n[state.lang] || n.zh).title))}
+      ${renderPrevNext(allNotes, note.id, 'note', (n) => (n[state.lang] || n.zh).title)}
     </article>
   `;
 }
@@ -605,7 +686,6 @@ function render() {
       break;
     case 'note':
       root.innerHTML = renderNotePage();
-      bindComposerForm();
       break;
     case 'thought':
       root.innerHTML = renderThoughtPage();
@@ -618,62 +698,8 @@ function render() {
       break;
   }
   updateReadingProgress();
-}
-
-function bindComposerForm() {
-  const form = document.getElementById('note-composer-form');
-  if (!form) return;
-
-  form.addEventListener('submit', (event) => {
-    event.preventDefault();
-    const typeEl = document.getElementById('note-type-input');
-    const titleEl = document.getElementById('note-title-input');
-    const tagsEl = document.getElementById('note-tags-input');
-    const bodyEl = document.getElementById('note-body-input');
-    const ansEl = document.getElementById('note-answer-input');
-    const errEl = document.getElementById('note-form-error');
-
-    const title = titleEl ? titleEl.value.trim() : '';
-    const body = bodyEl ? bodyEl.value.trim() : '';
-    if (!title || !body) {
-      if (errEl) {
-        errEl.textContent = t('notesFormError');
-        errEl.hidden = false;
-      }
-      return;
-    }
-    if (errEl) errEl.hidden = true;
-
-    const tags = (tagsEl ? tagsEl.value : '')
-      .split(/[,，]/)
-      .map((s) => s.trim())
-      .filter(Boolean);
-
-    const now = new Date();
-    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')}`;
-
-    const newNote = {
-      id: `note-local-${Date.now()}`,
-      isCustom: true,
-      type: typeEl ? typeEl.value : 'snippet',
-      date: dateStr,
-      tags: tags.length > 0 ? tags : ['Local'],
-      title,
-      body,
-      answer: ansEl ? ansEl.value.trim() : '',
-    };
-
-    state.customNotes.unshift(newNote);
-    const ok = persistCustomNotes(state.customNotes);
-    state.composeMode = false;
-    state.id = newNote.id;
-    state.answerOpen = Boolean(newNote.answer);
-    window.history.replaceState(null, '', `./post.html?type=note&id=${encodeURIComponent(newNote.id)}`);
-    render();
-    if (ok) showToast(t('toastNoteSaved'));
-  });
+  setupTocObserver();
+  hydrateMathIfNeeded();
 }
 
 /* --------------------------------------------------------------------------
@@ -1235,6 +1261,10 @@ function bindEvents() {
     sealBtn.addEventListener('click', () => {
       state.lang = state.lang === 'zh' ? 'en' : 'zh';
       writeStorage(STORAGE.LANG, state.lang);
+      sealBtn.classList.remove('is-biting');
+      void sealBtn.offsetWidth;
+      sealBtn.classList.add('is-biting');
+      window.setTimeout(() => sealBtn.classList.remove('is-biting'), 380);
       render();
       showToast(state.lang === 'zh' ? t('toastLangZh') : t('toastLangEn'));
     });
@@ -1248,23 +1278,38 @@ function bindEvents() {
   document.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
+
+    const lbOpen = target.closest('[data-lightbox-open]');
+    if (lbOpen) {
+      openLightbox(Number(lbOpen.getAttribute('data-lightbox-open')) || 0);
+      return;
+    }
+    if (target.closest('[data-lightbox-close]')) {
+      closeLightbox();
+      return;
+    }
+    if (target.closest('#lightbox-prev')) {
+      openLightbox(state.lightboxIdx - 1);
+      return;
+    }
+    if (target.closest('#lightbox-next')) {
+      openLightbox(state.lightboxIdx + 1);
+      return;
+    }
+
     const btn = target.closest('[data-action]');
     if (!btn) return;
     const action = btn.getAttribute('data-action');
 
     switch (action) {
+      case 'toggle-toc':
+        state.tocOpen = !state.tocOpen;
+        render();
+        break;
       case 'toggle-answer':
         state.answerOpen = !state.answerOpen;
         render();
         break;
-      case 'delete-local-note': {
-        const id = btn.getAttribute('data-id');
-        state.customNotes = state.customNotes.filter((n) => n.id !== id);
-        persistCustomNotes(state.customNotes);
-        showToast(t('toastNoteDeleted'));
-        window.location.href = `${HOME_PAGE}#notes`;
-        break;
-      }
       case 'step-slide': {
         state.slideIdx += Number(btn.getAttribute('data-delta')) || 0;
         render();
@@ -1289,6 +1334,19 @@ function bindEvents() {
   });
 
   document.addEventListener('keydown', (event) => {
+    if (state.lightboxIdx >= 0) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeLightbox();
+      } else if (event.key === 'ArrowRight') {
+        event.preventDefault();
+        openLightbox(state.lightboxIdx + 1);
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
+        openLightbox(state.lightboxIdx - 1);
+      }
+      return;
+    }
     const stage = document.getElementById('slide-stage');
     if (!stage || !stage.contains(document.activeElement)) return;
     if (event.key === 'ArrowRight') {
@@ -1306,20 +1364,26 @@ function bindEvents() {
     }
   });
 
-  /* Touch horizontal swipe support on 16:9 Talk slide decks */
+  /* Touch swipe support for 16:9 Talk slide decks & Fullscreen Lightbox */
   let touchStartX = 0;
   let touchStartY = 0;
-  let touchTracking = false;
+  let touchMode = '';
 
   document.addEventListener(
     'touchstart',
     (e) => {
       const target = e.target;
-      if (!(target instanceof Element) || !target.closest('#slide-stage')) return;
-      if (e.touches.length !== 1) return;
+      if (!(target instanceof Element) || e.touches.length !== 1) return;
+      if (state.lightboxIdx >= 0 && target.closest('#codex-lightbox')) {
+        touchMode = 'lightbox';
+      } else if (target.closest('#slide-stage')) {
+        touchMode = 'slide';
+      } else {
+        touchMode = '';
+        return;
+      }
       touchStartX = e.touches[0].clientX;
       touchStartY = e.touches[0].clientY;
-      touchTracking = true;
     },
     { passive: true }
   );
@@ -1327,11 +1391,18 @@ function bindEvents() {
   document.addEventListener(
     'touchend',
     (e) => {
-      if (!touchTracking || !e.changedTouches.length) return;
-      touchTracking = false;
+      if (!touchMode || !e.changedTouches.length) return;
+      const mode = touchMode;
+      touchMode = '';
       const dx = e.changedTouches[0].clientX - touchStartX;
       const dy = e.changedTouches[0].clientY - touchStartY;
-      if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+      if (mode === 'lightbox') {
+        if (dy > 64 && Math.abs(dy) > Math.abs(dx) * 1.2) {
+          closeLightbox();
+        } else if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35 && state.lightboxImages.length > 1) {
+          openLightbox(state.lightboxIdx + (dx < 0 ? 1 : -1));
+        }
+      } else if (mode === 'slide' && Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.35) {
         state.slideIdx += dx < 0 ? 1 : -1;
         render();
       }

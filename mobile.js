@@ -9,14 +9,11 @@
 
   const STORAGE_LANG = 'aston_lang';
   const STORAGE_EDITION = 'aston_edition';
-  const STORAGE_NOTES = 'aston_local_notes_v2';
-  const LEGACY_STORAGE_NOTES = 'aston_notes_v6';
 
   const ICON_ARROW_UP_RIGHT = `<svg class="inscription-item__arrow" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M5 13L13 5M7 5h6v6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
   const ICON_ARROW_RIGHT = `<svg class="inscription-item__arrow" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3.5 9h11M10 4.5L14.5 9 10 13.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
   const ICON_MAIL = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect x="2" y="3.8" width="14" height="10.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.4 4.4L9 9.6l6.6-5.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
   const ICON_GITHUB = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><circle cx="9" cy="9" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 12.2c0-1.4.9-2.2 2.5-2.2s2.5.8 2.5 2.2M7 6.8h.01M11 6.8h.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-  const ICON_QUILL = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M14.5 3.5c-3.5 0-6.8 2.4-8.3 6.2L4 14l4.3-2.2c3.8-1.5 6.2-4.8 6.2-8.3zM4 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
   const ICON_CROSSLET = `<svg class="realm-liturgy__cross" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 1v10M1 6h10M4.5 1.8h3M4.5 10.2h3M1.8 4.5v3M10.2 4.5v3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/></svg>`;
 
   function readStorage(key, fallback) {
@@ -50,23 +47,6 @@
     return String(n).padStart(2, '0');
   }
 
-  function loadLocalNotes() {
-    try {
-      const raw = JSON.parse(readStorage(STORAGE_NOTES, '[]'));
-      const legacy = JSON.parse(readStorage(LEGACY_STORAGE_NOTES, '[]'));
-      const seen = new Set();
-      const merged = [];
-      for (const n of [...(Array.isArray(raw) ? raw : []), ...(Array.isArray(legacy) ? legacy : [])]) {
-        if (!n || !n.id || seen.has(n.id)) continue;
-        seen.add(n.id);
-        merged.push(n);
-      }
-      return merged;
-    } catch (_) {
-      return [];
-    }
-  }
-
   const state = {
     lang: readStorage(STORAGE_LANG, 'zh') === 'en' ? 'en' : 'zh',
     edition: readStorage(STORAGE_EDITION, 'day') === 'nocturne' ? 'nocturne' : 'day',
@@ -89,7 +69,6 @@
     blogFilters: document.getElementById('blog-filters'),
     blogList: document.getElementById('blog-list'),
     notesFilters: document.getElementById('notes-filters'),
-    notesComposeLink: document.getElementById('notes-compose-link'),
     notesList: document.getElementById('notes-list'),
     thoughtsFilters: document.getElementById('thoughts-filters'),
     thoughtsBadge: document.getElementById('thoughts-badge'),
@@ -229,11 +208,7 @@
         })
         .join('');
     }
-    if (dom.notesComposeLink) {
-      dom.notesComposeLink.innerHTML = `${ICON_QUILL}<span>${escapeHtml(ui.notesAddBtn)}</span>`;
-    }
-    const allNotes = [...loadLocalNotes(), ...DATA.notes];
-    const items = allNotes.filter((n) => state.notesFilter === 'all' || n.type === state.notesFilter);
+    const items = DATA.notes.filter((n) => state.notesFilter === 'all' || n.type === state.notesFilter);
     if (!dom.notesList) return;
     if (!items.length) {
       dom.notesList.innerHTML = `<p class="empty-whisper">${escapeHtml(ui.notesEmpty)}</p>`;
@@ -251,7 +226,7 @@
               <span class="inscription-item__title">${escapeHtml(copy.title)}</span>
               <span class="inscription-item__tags">${escapeHtml(tags)}</span>
             </span>
-            <span class="inscription-item__rubric">${escapeHtml(kindLabel)}${note.isLocal ? ` · ${escapeHtml(ui.notesLocalBadge)}` : ''}</span>
+            <span class="inscription-item__rubric">${escapeHtml(kindLabel)}</span>
             ${ICON_ARROW_RIGHT}
           </a>
         `;
@@ -475,6 +450,10 @@
       dom.langSeal.addEventListener('click', () => {
         state.lang = state.lang === 'zh' ? 'en' : 'zh';
         const saved = writeStorage(STORAGE_LANG, state.lang);
+        dom.langSeal.classList.remove('is-biting');
+        void dom.langSeal.offsetWidth;
+        dom.langSeal.classList.add('is-biting');
+        setTimeout(() => dom.langSeal.classList.remove('is-biting'), 380);
         renderAll();
         const ui = DATA.ui[state.lang];
         showToast(!saved ? ui.toastStorageWarn : state.lang === 'en' ? ui.toastLangEn : ui.toastLangZh);
@@ -519,8 +498,37 @@
     });
   }
 
+  function initChapterReveals() {
+    const chapterEls = Array.from(document.querySelectorAll('.m-chapter'));
+    if (!chapterEls.length) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) {
+      chapterEls.forEach((el) => el.setAttribute('data-reveal', 'visible'));
+      return;
+    }
+    const vh = window.innerHeight || 844;
+    chapterEls.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      el.setAttribute('data-reveal', r.top < vh * 0.92 ? 'visible' : 'pending');
+    });
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute('data-reveal', 'visible');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -8% 0px', threshold: 0.04 }
+    );
+    chapterEls.forEach((el) => {
+      if (el.getAttribute('data-reveal') === 'pending') io.observe(el);
+    });
+  }
+
   dom.html.setAttribute('data-edition', state.edition);
   renderAll();
   bindEvents();
+  initChapterReveals();
   scheduleScrollUpdate();
 })();

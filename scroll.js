@@ -10,8 +10,6 @@ const DATA = window.ASTON_CONTENT;
 
 const STORAGE_LANG = 'aston_lang';
 const STORAGE_EDITION = 'aston_edition';
-const STORAGE_NOTES = 'aston_local_notes_v2';
-const STORAGE_NOTES_LEGACY = 'aston_notes_v6';
 
 const REALM_Z = [0, -25, -50, -75, -100, -125];
 const MAX_Z_TRAVEL = 125;
@@ -46,28 +44,6 @@ function safeStorageSet(key, val) {
   } catch (_e) {
     return false;
   }
-}
-
-function loadLocalNotes() {
-  const seen = new Set();
-  const merged = [];
-  [STORAGE_NOTES, STORAGE_NOTES_LEGACY].forEach((key) => {
-    try {
-      const raw = safeStorageGet(key);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return;
-      parsed.forEach((item) => {
-        if (item && item.id && !seen.has(item.id)) {
-          seen.add(item.id);
-          merged.push(item);
-        }
-      });
-    } catch (_e) {
-      /* ignore malformed entry */
-    }
-  });
-  return merged;
 }
 
 function escapeHtml(str) {
@@ -147,7 +123,6 @@ const dom = {
   blogFilters: document.getElementById('blog-filters'),
   blogList: document.getElementById('blog-list'),
   notesFilters: document.getElementById('notes-filters'),
-  notesComposeLink: document.getElementById('notes-compose-link'),
   notesList: document.getElementById('notes-list'),
   thoughtsBadge: document.getElementById('thoughts-only-badge'),
   thoughtsFilters: document.getElementById('thoughts-filters'),
@@ -177,7 +152,6 @@ const ICON_ARROW_UP_RIGHT = `<svg class="inscription-item__arrow" viewBox="0 0 1
 const ICON_ARROW_RIGHT = `<svg class="inscription-item__arrow" viewBox="0 0 18 18" width="16" height="16" aria-hidden="true"><path d="M3.5 9h11M10 4.5L14.5 9 10 13.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const ICON_MAIL = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><rect x="2" y="3.8" width="14" height="10.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M2.4 4.4L9 9.6l6.6-5.2" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
 const ICON_GITHUB = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><circle cx="9" cy="9" r="6.6" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6.5 12.2c0-1.4.9-2.2 2.5-2.2s2.5.8 2.5 2.2M7 6.8h.01M11 6.8h.01" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>`;
-const ICON_QUILL = `<svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true"><path d="M14.5 3.5c-3.5 0-6.8 2.4-8.3 6.2L4 14l4.3-2.2c3.8-1.5 6.2-4.8 6.2-8.3zM4 14l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
 const ICON_CROSSLET = `<svg class="realm-liturgy__cross" viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M6 1v10M1 6h10M4.5 1.8h3M4.5 10.2h3M1.8 4.5v3M10.2 4.5v3" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="square"/></svg>`;
 
 function renderLiturgyLine(el, key, L) {
@@ -432,12 +406,7 @@ function renderNotesSection(L, ui) {
       .join('');
   }
 
-  if (dom.notesComposeLink) {
-    dom.notesComposeLink.innerHTML = `${ICON_QUILL}<span>${escapeHtml(ui.notesAddBtn)}</span>`;
-  }
-
-  const combined = [...loadLocalNotes(), ...DATA.notes];
-  const filtered = combined
+  const filtered = DATA.notes
     .filter((n) => state.notesFilter === 'all' || n.type === state.notesFilter)
     .slice(0, 6);
 
@@ -1408,9 +1377,9 @@ async function initThreeScrollEngine() {
     const mxDiff = state.targetMouseX - state.mouseX;
     const myDiff = state.targetMouseY - state.mouseY;
 
-    state.cameraZ += zDiff * 0.115;
-    state.mouseX += mxDiff * 0.09;
-    state.mouseY += myDiff * 0.09;
+    state.cameraZ += zDiff * 0.13;
+    state.mouseX += mxDiff * 0.095;
+    state.mouseY += myDiff * 0.095;
 
     /* Water-drop ink ripple progression */
     if (state.rippleActive) {
@@ -1500,6 +1469,43 @@ async function initThreeScrollEngine() {
 /* --------------------------------------------------------------------------
    SCROLL, HASH, PARALLAX, COIN-FLIP WATER RIPPLE & FILTER EVENTS
    -------------------------------------------------------------------------- */
+let detentTimer = null;
+let isAutoGliding = false;
+
+function cancelGentleDetent() {
+  if (detentTimer) {
+    clearTimeout(detentTimer);
+    detentTimer = null;
+  }
+  isAutoGliding = false;
+}
+
+function scheduleGentleDetent() {
+  if (isAutoGliding) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  clearTimeout(detentTimer);
+  detentTimer = setTimeout(() => {
+    detentTimer = null;
+    let nearestIdx = 0;
+    let nearestDist = Infinity;
+    for (let i = 0; i < REALM_Z.length; i++) {
+      const d = Math.abs(REALM_Z[i] - state.targetZ);
+      if (d < nearestDist) {
+        nearestDist = d;
+        nearestIdx = i;
+      }
+    }
+    /* Gently settle only when already close to a realm center (never hard-lock like PPT) */
+    if (nearestDist > 0.2 && nearestDist <= 3.8) {
+      isAutoGliding = true;
+      scrollToRealmIndex(nearestIdx, false);
+      setTimeout(() => {
+        isAutoGliding = false;
+      }, 650);
+    }
+  }, 240);
+}
+
 function syncTargetZFromScroll() {
   const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   const progress = Math.min(1, Math.max(0, window.scrollY / maxScroll));
@@ -1511,6 +1517,7 @@ function syncTargetZFromScroll() {
   } else {
     requestWake();
   }
+  scheduleGentleDetent();
 }
 
 function scrollToRealmIndex(realmIdx, instant = false) {
@@ -1576,6 +1583,12 @@ function handleCoinEditionToggle(sourceBtn) {
 function handleLanguageToggle() {
   state.lang = state.lang === 'zh' ? 'en' : 'zh';
   const saved = safeStorageSet(STORAGE_LANG, state.lang);
+  if (dom.langSeal) {
+    dom.langSeal.classList.remove('is-biting');
+    void dom.langSeal.offsetWidth;
+    dom.langSeal.classList.add('is-biting');
+    setTimeout(() => dom.langSeal.classList.remove('is-biting'), 380);
+  }
   renderAllContent();
   const ui = DATA.ui[state.lang];
   showToast(!saved ? ui.toastStorageWarn : state.lang === 'en' ? ui.toastLangEn : ui.toastLangZh);
@@ -1583,6 +1596,9 @@ function handleLanguageToggle() {
 
 function bindInteractions() {
   window.addEventListener('scroll', syncTargetZFromScroll, { passive: true });
+  window.addEventListener('wheel', cancelGentleDetent, { passive: true });
+  window.addEventListener('touchstart', cancelGentleDetent, { passive: true });
+  window.addEventListener('keydown', cancelGentleDetent, { passive: true });
 
   window.addEventListener(
     'pointermove',

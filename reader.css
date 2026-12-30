@@ -4,6 +4,10 @@
    with index.html (scroll.css / Ars Magna Lucis et Umbrae).
    ========================================================================== */
 
+@view-transition {
+  navigation: auto;
+}
+
 :root {
   --font-display: 'Bodoni Moda', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
   --font-calligraphy: 'IM Fell English', 'Noto Serif SC', 'Songti SC', Georgia, serif;
@@ -99,6 +103,10 @@ button {
 :focus-visible {
   outline: 2px solid var(--crimson);
   outline-offset: 4px;
+}
+
+[hidden] {
+  display: none !important;
 }
 
 /* ==========================================================================
@@ -265,75 +273,79 @@ html[data-edition="nocturne"] .reader-mobile-plate {
 }
 
 /* ==========================================================================
-   VERMILION CHOP LANGUAGE SEAL (EXACT SHARED CHROME WITH index.html)
+   FORBIDDEN APPLE LANGUAGE SEAL (ZH WHOLE ⇄ EN BITTEN)
    ========================================================================== */
 .lang-seal {
   position: fixed;
-  top: 20px;
-  right: 24px;
+  top: 9px;
+  right: 22px;
   z-index: 75;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 1px;
   pointer-events: auto;
+  color: #9c1424;
 }
 
-.lang-seal__stamp {
-  position: relative;
-  display: grid;
+html[data-edition="nocturne"] .lang-seal {
+  color: #d9384a;
+}
+
+.apple-emblem {
+  display: inline-grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
-  background: #9c1424;
-  color: #f6ecda;
-  border: 2px solid #f6ecda;
-  box-shadow:
-    0 0 0 2px #9c1424,
-    0 8px 20px rgba(15, 10, 8, 0.34);
-  transition: transform 0.28s var(--ease-out-expo), background-color 0.25s ease;
+  filter: drop-shadow(0 6px 14px rgba(15, 10, 8, 0.24));
+  transition: transform 0.28s var(--ease-out-expo);
 }
 
-.lang-seal:hover .lang-seal__stamp {
-  transform: translateY(-2px) rotate(-2deg);
-  background: #b3192b;
+@media (hover: hover) {
+  .lang-seal:hover .apple-emblem {
+    transform: translateY(-2px) rotate(-3deg);
+  }
 }
 
-.lang-seal__face {
-  position: absolute;
-  font-family: var(--font-serif);
-  font-weight: 900;
-  line-height: 1;
-  transition: opacity 0.24s ease, transform 0.28s var(--ease-out-expo);
+.lang-seal.is-biting .apple-emblem {
+  animation: apple-bite-tremor 0.36s var(--ease-out-expo);
 }
 
-.lang-seal__face--zh {
-  font-size: 1.35rem;
-  opacity: 1;
-  transform: scale(1);
+@keyframes apple-bite-tremor {
+  0% { transform: scale(1) rotate(0deg); }
+  28% { transform: scale(0.92) rotate(-7deg); }
+  62% { transform: scale(1.06) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
-.lang-seal__face--en {
-  font-family: var(--font-display);
-  font-size: 1.05rem;
-  letter-spacing: 0.03em;
+.apple-svg {
+  display: block;
+  width: 38px;
+  height: 42px;
+  overflow: visible;
+}
+
+.apple-bite-cut {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateX(14px) scale(0.32);
+  transition: transform 0.42s var(--ease-out-expo);
+}
+
+html[lang="en"] .apple-bite-cut {
+  transform: translateX(0px) scale(1);
+}
+
+.apple-bite-rim {
   opacity: 0;
-  transform: scale(0.75);
+  transition: opacity 0.26s ease 0.14s;
 }
 
-html[lang="en"] .lang-seal__face--zh {
-  opacity: 0;
-  transform: scale(0.75);
-}
-
-html[lang="en"] .lang-seal__face--en {
-  opacity: 1;
-  transform: scale(1);
+html[lang="en"] .apple-bite-rim {
+  opacity: 0.72;
 }
 
 .lang-seal__caption {
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 0.64rem;
   letter-spacing: 0.04em;
   color: var(--ink-2);
 }
@@ -638,6 +650,290 @@ body[data-view="talk"] .codex-main {
   line-height: 1.36;
   letter-spacing: -0.005em;
   color: var(--ink);
+  scroll-margin-top: 84px;
+}
+
+/* ==========================================================================
+   SMART RESTRAINED TOC (DESKTOP OUTER MARGIN + MOBILE COLLAPSIBLE DRAWER)
+   ========================================================================== */
+.folio-toc-rail {
+  display: none;
+}
+
+@media (min-width: 1240px) {
+  .folio-toc-rail {
+    position: fixed;
+    top: 156px;
+    right: max(22px, calc((100vw - 760px) / 2 - 238px));
+    width: 196px;
+    max-height: calc(100vh - 220px);
+    overflow-y: auto;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding-left: 14px;
+    border-left: 1px solid var(--hairline);
+    opacity: 0.52;
+    transition: opacity 0.28s ease;
+  }
+
+  .folio-toc-rail:hover,
+  .folio-toc-rail:focus-within {
+    opacity: 1;
+  }
+
+  .folio-toc-rail__title {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--ink-3);
+    text-transform: uppercase;
+  }
+
+  .folio-toc-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .folio-toc-link {
+    position: relative;
+    display: block;
+    font-family: var(--font-serif);
+    font-size: 0.8rem;
+    line-height: 1.44;
+    color: var(--ink-3);
+    transition: color 0.2s ease;
+  }
+
+  .folio-toc-link:hover,
+  .folio-toc-link.is-active {
+    color: var(--crimson);
+    font-weight: 700;
+  }
+
+  .folio-toc-link.is-active::before {
+    content: "";
+    position: absolute;
+    left: -15px;
+    top: 3px;
+    bottom: 3px;
+    width: 2px;
+    background: var(--crimson);
+  }
+}
+
+.folio-toc-mobile {
+  margin: -20px 0 32px;
+  border-bottom: 1px solid var(--hairline);
+  padding-bottom: 12px;
+}
+
+@media (min-width: 1240px) {
+  .folio-toc-mobile {
+    display: none;
+  }
+}
+
+.folio-toc-mobile__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.05em;
+  color: var(--crimson);
+}
+
+.folio-toc-mobile__list {
+  margin: 8px 0 4px;
+  padding: 8px 0 4px 14px;
+  list-style: none;
+  border-left: 1px solid var(--hairline-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.folio-toc-mobile__list a {
+  display: block;
+  font-family: var(--font-serif);
+  font-size: 0.9rem;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+
+.folio-toc-mobile__list a.is-active {
+  color: var(--crimson);
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   INLINE FIGURES (ORIGINAL COLOR, SHARP 0px FRAME) & FULLSCREEN LIGHTBOX
+   ========================================================================== */
+.folio-figure {
+  margin: 34px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.folio-figure__btn {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-tint);
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+.folio-figure__img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  transition: transform 0.36s var(--ease-out-expo);
+}
+
+@media (hover: hover) {
+  .folio-figure__btn:hover .folio-figure__img {
+    transform: scale(1.015);
+  }
+}
+
+.folio-figure__caption {
+  font-family: var(--font-calligraphy);
+  font-style: italic;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--ink-3);
+  text-align: center;
+}
+
+.codex-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px));
+}
+
+.codex-lightbox__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 8, 13, 0.94);
+  backdrop-filter: blur(8px);
+}
+
+.codex-lightbox__stage {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  max-width: min(92vw, 1180px);
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.codex-lightbox__img {
+  display: block;
+  max-width: 100%;
+  max-height: 76vh;
+  object-fit: contain;
+  border: 1px solid rgba(242, 232, 213, 0.24);
+  background: #0c0a10;
+}
+
+.codex-lightbox__bar {
+  width: 100%;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  color: #e6dac4;
+  font-size: 0.86rem;
+}
+
+.codex-lightbox__caption {
+  font-family: var(--font-serif);
+  font-style: italic;
+}
+
+.codex-lightbox__count {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: #f06a78;
+  white-space: nowrap;
+}
+
+.codex-lightbox__close,
+.codex-lightbox__nav {
+  position: fixed;
+  z-index: 4;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(242, 232, 213, 0.38);
+  background: #0c0a10;
+  color: #f2e8d5;
+  font-size: 1.25rem;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.codex-lightbox__close {
+  top: calc(16px + env(safe-area-inset-top, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  font-size: 1rem;
+}
+
+.codex-lightbox__nav--prev {
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.codex-lightbox__nav--next {
+  right: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.codex-lightbox__close:hover,
+.codex-lightbox__nav:hover {
+  border-color: #ff9aa4;
+  color: #ff9aa4;
+}
+
+/* ==========================================================================
+   LATEX MATH BLOCKS (LOCAL LAZY KATEX)
+   ========================================================================== */
+.folio-math-block {
+  margin: 28px 0;
+  padding: 16px 18px;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: var(--surface-tint);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.folio-math-block .katex-display {
+  margin: 0;
+}
+
+.folio-math-inline {
+  font-size: 1em;
 }
 
 .folio-prose blockquote,
@@ -1201,15 +1497,15 @@ body[data-view="talk"] .codex-main {
 
 @media (max-width: 760px) {
   .lang-seal {
-    top: calc(10px + env(safe-area-inset-top, 0px));
-    right: calc(12px + env(safe-area-inset-right, 0px));
+    top: calc(6px + env(safe-area-inset-top, 0px));
+    right: calc(10px + env(safe-area-inset-right, 0px));
   }
-  .lang-seal__stamp {
-    width: 38px;
+  .apple-svg {
+    width: 34px;
     height: 38px;
   }
   .lang-seal__caption {
-    display: none;
+    font-size: 0.54rem;
   }
   .codex-topbar__inner {
     padding: calc(11px + env(safe-area-inset-top, 0px)) calc(62px + env(safe-area-inset-right, 0px)) 11px calc(16px + env(safe-area-inset-left, 0px));

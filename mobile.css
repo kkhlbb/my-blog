@@ -4,6 +4,10 @@
    engraving plates feathered with mask-image (zero box borders, zero glows).
    ========================================================================== */
 
+@view-transition {
+  navigation: auto;
+}
+
 :root {
   --font-display: 'Bodoni Moda', 'Noto Serif SC', 'Songti SC', 'STSong', Georgia, serif;
   --font-calligraphy: 'IM Fell English', 'Noto Serif SC', 'Songti SC', Georgia, serif;
@@ -237,60 +241,76 @@ html[data-edition="nocturne"] .coin-3d {
   text-shadow: 1.5px 1px 0 #9c1424;
 }
 
+/* Forbidden Apple Language Seal (ZH Whole ⇄ EN Bitten) */
 .lang-seal {
   position: fixed;
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  right: calc(14px + env(safe-area-inset-right, 0px));
+  top: calc(8px + env(safe-area-inset-top, 0px));
+  right: calc(12px + env(safe-area-inset-right, 0px));
   z-index: 65;
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: center;
+  gap: 1px;
+  color: #9c1424;
 }
 
-.lang-seal__stamp {
-  position: relative;
-  display: grid;
+html[data-edition="nocturne"] .lang-seal {
+  color: #d9384a;
+}
+
+.apple-emblem {
+  display: inline-grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  background: #9c1424;
-  color: #f6ecda;
-  border: 2px solid #f6ecda;
-  box-shadow:
-    0 0 0 2px #9c1424,
-    0 6px 16px rgba(15, 10, 8, 0.32);
+  filter: drop-shadow(0 5px 12px rgba(15, 10, 8, 0.24));
 }
 
-.lang-seal__face {
-  position: absolute;
-  font-family: var(--font-serif);
-  font-weight: 900;
-  line-height: 1;
-  transition: opacity 0.22s ease, transform 0.26s var(--ease-out-expo);
+.lang-seal.is-biting .apple-emblem {
+  animation: apple-bite-tremor 0.36s var(--ease-out-expo);
 }
 
-.lang-seal__face--zh {
-  font-size: 1.2rem;
-  opacity: 1;
-  transform: scale(1);
+@keyframes apple-bite-tremor {
+  0% { transform: scale(1) rotate(0deg); }
+  28% { transform: scale(0.92) rotate(-7deg); }
+  62% { transform: scale(1.06) rotate(3deg); }
+  100% { transform: scale(1) rotate(0deg); }
 }
 
-.lang-seal__face--en {
-  font-family: var(--font-display);
-  font-size: 0.95rem;
-  letter-spacing: 0.03em;
+.apple-svg {
+  display: block;
+  overflow: visible;
+}
+
+.apple-bite-cut {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateX(14px) scale(0.32);
+  transition: transform 0.42s var(--ease-out-expo);
+}
+
+html[lang="en"] .apple-bite-cut {
+  transform: translateX(0px) scale(1);
+}
+
+.apple-bite-rim {
   opacity: 0;
-  transform: scale(0.75);
+  transition: opacity 0.26s ease 0.14s;
 }
 
-html[lang="en"] .lang-seal__face--zh {
-  opacity: 0;
-  transform: scale(0.75);
+html[lang="en"] .apple-bite-rim {
+  opacity: 0.72;
 }
 
-html[lang="en"] .lang-seal__face--en {
-  opacity: 1;
-  transform: scale(1);
+.lang-seal__caption {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.04em;
+  color: var(--ink-2);
+}
+
+html[lang="zh-CN"] .lang-seal__opt--zh,
+html[lang="en"] .lang-seal__opt--en {
+  color: var(--crimson);
+  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -631,6 +651,23 @@ html[data-edition="nocturne"] .m-name {
   padding: 18px 0 42px;
   overflow: hidden;
   isolation: isolate;
+}
+
+.m-chapter[data-reveal="pending"] .m-chapter__plate,
+.m-chapter[data-reveal="pending"] .m-chapter__body {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+
+.m-chapter[data-reveal="visible"] .m-chapter__plate,
+.m-chapter[data-reveal="visible"] .m-chapter__body {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 0.65s var(--ease-out-expo), transform 0.65s var(--ease-out-expo);
+}
+
+.m-chapter[data-reveal="visible"] .m-chapter__body {
+  transition-delay: 0.08s;
 }
 
 .m-chapter--last {

@@ -4,7 +4,7 @@ A static personal homepage and reading codex with **two specialized frontends** 
 
 - **Desktop (`index.html`)** — Three.js + GLSL 33-plane Z-axis cloud-piercing woodcut scroll (`./assets/vendor/three.module.min.js`, self-hosted with zero external JS CDN dependency), portrait coin-flip water-drop ink-ripple shader, and right-margin astrolabe depth thread.
 - **Mobile (`m.html`)** — Dedicated zero-WebGL portrait vertical scroll (*立轴版画长卷*) built with native CSS/SVG, lazy-loaded WebP chiaroscuro engraving plates (`assets/mobile/`), View-Transition radial ink-ripple day/nocturne toggle, and a bottom chapter dock.
-- **Unified Reader (`post.html`)** — Automatically runs the Three.js sacred vellum canvas on desktop and lightweight WebP engraving plates on mobile. Supports long-form essays, research/interview notes (with local note composer), Chinese-only reflections, and touch-swipeable 16:9 slide decks.
+- **Unified Reader (`post.html`)** — Automatically runs the Three.js sacred vellum canvas on desktop and lightweight WebP engraving plates on mobile. Read-only archive supporting long-form essays (TOC, figures + fullscreen lightbox, lazy self-hosted KaTeX math), research/interview notes, Chinese-only reflections, and touch-swipeable 16:9 slide decks.
 
 ## Routing Overrides
 
@@ -17,7 +17,7 @@ Phones redirect automatically from `index.html` → `m.html` (and desktops from 
 
 - `index.html`, `scroll.css`, `scroll.js` — Desktop Three.js Z-axis scroll.
 - `m.html`, `mobile.css`, `mobile.js` — Dedicated mobile vertical woodcut scroll.
-- `post.html`, `reader.css`, `post.js` — Dual-mode standalone reader (`localStorage` note composer).
+- `post.html`, `reader.css`, `post.js` — Read-only dual-mode standalone reader.
 - `content.js` — Centralized bilingual content ledger (`profile`, `liturgy`, `projects`, `blog`, `notes`, `thoughts`, `talks`).
 - `assets/` — Full-resolution desktop plates & optimized avatar (`55 KB` JPEG).
 - `assets/mobile/` — Lightweight mobile WebP engraving suite (`17 KB` avatar + `720px` plates).
